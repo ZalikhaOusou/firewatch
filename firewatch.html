@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FireWatch — Wildfire Monitor Europe</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e28;--bg4:#22273a;
+  --card:#1e2230;--border:#2a2f42;--border2:#363d55;
+  --text:#f0f2f8;--text2:#8b93b0;--text3:#4a5070;
+  --fire:#ff4b1f;--fire2:#ff8c42;--fire-glow:rgba(255,75,31,0.15);
+  --ok:#22c55e;--ok-bg:rgba(34,197,94,0.12);
+  --warn:#f59e0b;--warn-bg:rgba(245,158,11,0.12);
+  --danger:#ef4444;--danger-bg:rgba(239,68,68,0.12);
+  --info:#3b82f6;--info-bg:rgba(59,130,246,0.12);
+  --cyan:#06b6d4;--cyan-bg:rgba(6,182,212,0.12);
+  --r:10px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;}
+
+/* TOP BAR */
+.topbar{height:54px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:14px;position:sticky;top:0;z-index:200;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:30px;height:30px;background:var(--fire);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:16px;height:16px;}
+.logo-name{font-size:17px;font-weight:700;letter-spacing:.3px;}
+.logo-sub{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);margin-top:1px;}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.live-pill{display:flex;align-items:center;gap:6px;background:var(--danger-bg);border:1px solid rgba(239,68,68,0.3);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--danger);font-family:'DM Mono',monospace;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--danger);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.time-badge{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);}
+.emergency-btn{background:var(--danger);color:white;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;}
+.emergency-btn:hover{background:#dc2626;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;padding:0 0 70px;}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:66px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:stretch;z-index:200;}
+.nav-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:8px 4px;border:none;background:transparent;color:var(--text3);transition:.15s;position:relative;}
+.nav-tab:hover{color:var(--text2);}
+.nav-tab.active{color:var(--fire2);}
+.nav-tab.active::after{content:'';position:absolute;top:0;left:10%;right:10%;height:2px;background:var(--fire);border-radius:0 0 2px 2px;}
+.nav-tab svg{width:20px;height:20px;}
+.nav-tab span{font-size:10px;font-weight:500;}
+.nav-badge{position:absolute;top:6px;right:calc(50% - 18px);background:var(--danger);color:white;font-size:9px;font-weight:700;font-family:'DM Mono',monospace;padding:1px 5px;border-radius:8px;}
+
+/* CONTENT SECTIONS */
+.section{display:none;padding:16px;}
+.section.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.card-title{font-size:13px;font-weight:600;flex:1;}
+.card-body{padding:14px 16px;}
+
+/* STAT ROW */
+.stat-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;position:relative;overflow:hidden;}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat.fire::before{background:var(--fire);}
+.stat.warn::before{background:var(--warn);}
+.stat.ok::before{background:var(--ok);}
+.stat.info::before{background:var(--info);}
+.stat-label{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+.stat-value{font-size:26px;font-weight:700;line-height:1;}
+.stat-value.fire{color:var(--fire);}
+.stat-value.warn{color:var(--warn);}
+.stat-value.ok{color:var(--ok);}
+.stat-value.info{color:var(--info);}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:5px;}
+
+/* SECTION TITLE */
+.sec-title{font-size:18px;font-weight:700;margin-bottom:4px;}
+.sec-sub{font-size:12px;color:var(--text3);margin-bottom:16px;}
+
+/* ALERT BANNER */
+.alert-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r);border:1px solid;margin-bottom:14px;font-size:12px;font-weight:500;}
+.alert-banner.danger{background:var(--danger-bg);border-color:rgba(239,68,68,.3);color:var(--danger);}
+.alert-banner.warn{background:var(--warn-bg);border-color:rgba(245,158,11,.3);color:var(--warn);}
+.alert-banner.info{background:var(--info-bg);border-color:rgba(59,130,246,.3);color:var(--info);}
+
+/* FIRE LIST */
+.fire-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:.15s;}
+.fire-item:last-child{border-bottom:none;}
+.fire-item:hover{background:var(--bg3);border-radius:8px;padding-left:8px;padding-right:8px;margin:0 -8px;}
+.fire-badge{width:44px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;font-weight:700;font-family:'DM Mono',monospace;gap:1px;}
+.fire-badge.extreme{background:var(--danger-bg);color:var(--danger);border:1px solid rgba(239,68,68,.3);}
+.fire-badge.high{background:var(--fire-glow);color:var(--fire2);border:1px solid rgba(255,75,31,.3);}
+.fire-badge.medium{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(245,158,11,.3);}
+.fire-badge.low{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(34,197,94,.3);}
+.fire-badge .size{font-size:15px;font-weight:700;}
+.fire-info{flex:1;}
+.fire-name{font-size:14px;font-weight:600;}
+.fire-loc{font-size:11px;color:var(--text3);margin-top:2px;}
+.fire-time{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);text-align:right;}
+.fire-arrow{color:var(--text3);font-size:16px;}
+
+/* BUTTONS */
+.btn{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:7px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.btn:hover{background:var(--bg4);color:var(--text);}
+.btn-fire{background:var(--fire);color:white;border-color:var(--fire);font-weight:600;}
+.btn-fire:hover{background:var(--fire2);border-color:var(--fire2);}
+.btn-ok{background:var(--ok-bg);color:var(--ok);border-color:rgba(34,197,94,.3);}
+.btn-ok:hover{background:var(--ok);color:#0d0f14;}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border-color:rgba(239,68,68,.3);}
+.btn-danger:hover{background:var(--danger);color:white;}
+.btn-warn{background:var(--warn-bg);color:var(--warn);border-color:rgba(245,158,11,.3);}
+.btn-info{background:var(--info-bg);color:var(--info);border-color:rgba(59,130,246,.3);}
+.btn-full{width:100%;justify-content:center;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+
+/* MAP */
+.map-wrap{position:relative;border-radius:10px;overflow:hidden;background:var(--bg3);}
+.map-canvas{display:block;width:100%;}
+.map-overlay-tl{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:5px;}
+.map-overlay-br{position:absolute;bottom:10px;right:10px;display:flex;flex-direction:column;gap:4px;}
+.map-overlay-bl{position:absolute;bottom:10px;left:10px;background:rgba(13,15,20,.85);border:1px solid var(--border);border-radius:8px;padding:8px 10px;}
+.map-chip{font-family:'DM Mono',monospace;font-size:9px;padding:3px 8px;border-radius:4px;border:1px solid;}
+.map-chip.live{background:rgba(239,68,68,.15);color:var(--danger);border-color:rgba(239,68,68,.4);}
+.map-chip.sat{background:var(--info-bg);color:var(--info);border-color:rgba(59,130,246,.3);}
+.map-chip.ai{background:var(--fire-glow);color:var(--fire2);border-color:rgba(255,75,31,.3);}
+.map-zoom{width:28px;height:28px;background:var(--bg2);border:1px solid var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--text2);transition:.15s;}
+.map-zoom:hover{background:var(--card);color:var(--text);}
+.legend-row{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);margin-bottom:4px;}
+.legend-row:last-child{margin-bottom:0;}
+.ldot{width:7px;height:7px;border-radius:50%;}
+
+/* VIDEO FEED */
+.video-feed{position:relative;border-radius:10px;overflow:hidden;background:#000;cursor:pointer;}
+.video-canvas{display:block;width:100%;}
+.video-overlay{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;padding:8px;}
+.video-top{display:flex;align-items:center;justify-content:space-between;}
+.video-chip{font-family:'DM Mono',monospace;font-size:9px;padding:3px 7px;border-radius:4px;backdrop-filter:blur(4px);}
+.video-chip.rec{background:rgba(239,68,68,.7);color:white;}
+.video-chip.info{background:rgba(0,0,0,.6);color:rgba(255,255,255,.8);}
+.video-bottom{display:flex;align-items:flex-end;justify-content:space-between;}
+.video-name{font-size:11px;font-weight:600;color:white;text-shadow:0 1px 4px rgba(0,0,0,.8);}
+.video-meta{font-family:'DM Mono',monospace;font-size:9px;color:rgba(255,255,255,.6);background:rgba(0,0,0,.5);padding:2px 6px;border-radius:4px;}
+.video-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.video-full{margin-bottom:14px;}
+
+/* DRONE CARDS */
+.drone-list{display:flex;flex-direction:column;gap:8px;}
+.drone-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:.15s;}
+.drone-card:hover{border-color:var(--border2);}
+.drone-card.selected{border-color:var(--fire);background:var(--fire-glow);}
+.drone-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.drone-id{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;flex:1;}
+.status-pill{font-size:9px;font-weight:600;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:10px;text-transform:uppercase;}
+.status-pill.flying{background:var(--ok-bg);color:var(--ok);}
+.status-pill.watching{background:var(--fire-glow);color:var(--fire2);}
+.status-pill.returning{background:var(--warn-bg);color:var(--warn);}
+.status-pill.charging{background:var(--info-bg);color:var(--info);}
+.status-pill.ready{background:var(--bg4);color:var(--text3);}
+.drone-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.drone-key{font-size:11px;color:var(--text3);}
+.drone-val{font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);}
+.bat-bar{width:100%;height:4px;background:var(--bg4);border-radius:2px;margin-top:6px;}
+.bat-fill{height:100%;border-radius:2px;}
+
+/* WEATHER */
+.weather-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.w-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+.w-icon{font-size:20px;margin-bottom:4px;}
+.w-val{font-size:20px;font-weight:700;}
+.w-label{font-size:10px;color:var(--text3);margin-top:2px;}
+
+/* FORECAST STRIP */
+.forecast-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;}
+.forecast-strip::-webkit-scrollbar{height:3px;}
+.forecast-strip::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.fc-item{min-width:70px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;flex-shrink:0;}
+.fc-time{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);}
+.fc-temp{font-size:16px;font-weight:700;margin:3px 0;}
+.fc-detail{font-size:10px;color:var(--text3);}
+
+/* ALERTS */
+.alert-item{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.alert-item:last-child{border-bottom:none;}
+.alert-item:hover .alert-body{color:var(--text);}
+.alert-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
+.alert-icon.danger{background:var(--danger-bg);}
+.alert-icon.warn{background:var(--warn-bg);}
+.alert-icon.info{background:var(--info-bg);}
+.alert-icon.ok{background:var(--ok-bg);}
+.alert-body{flex:1;}
+.alert-title{font-size:13px;font-weight:500;}
+.alert-desc{font-size:11px;color:var(--text3);margin-top:2px;line-height:1.5;}
+.alert-time{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);margin-top:3px;}
+.unread-dot{width:6px;height:6px;border-radius:50%;background:var(--danger);flex-shrink:0;margin-top:4px;}
+
+/* TEAM */
+.team-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;transition:.15s;}
+.team-card:hover{border-color:var(--border2);}
+.team-card.danger-zone{border-color:rgba(239,68,68,.4);background:var(--danger-bg);}
+.team-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.team-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+.team-name{font-size:14px;font-weight:600;}
+.team-loc{font-size:11px;color:var(--text3);}
+.team-badges{display:flex;gap:6px;flex-wrap:wrap;}
+.badge{font-size:9px;font-weight:600;padding:2px 7px;border-radius:6px;font-family:'DM Mono',monospace;}
+.badge.ok{background:var(--ok-bg);color:var(--ok);}
+.badge.warn{background:var(--warn-bg);color:var(--warn);}
+.badge.danger{background:var(--danger-bg);color:var(--danger);}
+.badge.info{background:var(--info-bg);color:var(--info);}
+.badge.neutral{background:var(--bg4);color:var(--text3);}
+
+/* EVAC */
+.evac-zone{border-radius:10px;padding:12px;border:1px solid;margin-bottom:10px;cursor:pointer;transition:.15s;}
+.evac-zone:hover{opacity:.9;}
+.evac-zone.red{background:var(--danger-bg);border-color:rgba(239,68,68,.3);}
+.evac-zone.orange{background:var(--fire-glow);border-color:rgba(255,75,31,.3);}
+.evac-zone.yellow{background:var(--warn-bg);border-color:rgba(245,158,11,.3);}
+.evac-zone.green{background:var(--ok-bg);border-color:rgba(34,197,94,.3);}
+.evac-zone-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.evac-title{font-size:14px;font-weight:600;}
+.evac-status{font-family:'DM Mono',monospace;font-size:10px;font-weight:600;}
+.evac-desc{font-size:12px;color:var(--text2);}
+
+/* RESOURCE */
+.res-row{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);}
+.res-row:last-child{border-bottom:none;}
+.res-icon{font-size:18px;width:34px;text-align:center;flex-shrink:0;}
+.res-info{flex:1;}
+.res-name{font-size:13px;font-weight:500;}
+.res-detail{font-size:11px;color:var(--text3);margin-top:1px;}
+.res-count{font-family:'DM Mono',monospace;font-size:14px;font-weight:600;text-align:right;}
+
+/* REPORT */
+.kpi-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.kpi-row:last-child{border-bottom:none;}
+.kpi-label{color:var(--text2);}
+.kpi-val{font-family:'DM Mono',monospace;font-size:12px;}
+
+/* CITY SELECTOR */
+.city-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+.city-chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);font-size:12px;cursor:pointer;transition:.15s;font-weight:500;}
+.city-chip:hover{border-color:var(--border2);background:var(--bg4);}
+.city-chip.active{border-color:var(--fire);background:var(--fire-glow);color:var(--fire2);}
+.city-chip .flag{margin-right:5px;}
+
+/* PROGRESS */
+.prog-wrap{margin-bottom:12px;}
+.prog-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.prog-label span:first-child{color:var(--text3);}
+.prog-label span:last-child{font-family:'DM Mono',monospace;}
+.prog-bar{width:100%;height:6px;background:var(--bg4);border-radius:3px;}
+.prog-fill{height:100%;border-radius:3px;}
+
+/* COMPASS */
+.compass-outer{width:90px;height:90px;border-radius:50%;border:2px solid var(--border2);position:relative;display:flex;align-items:center;justify-content:center;background:var(--bg3);margin:0 auto 10px;}
+.compass-n,.compass-s,.compass-e,.compass-w{position:absolute;font-size:9px;font-weight:700;font-family:'DM Mono',monospace;color:var(--text3);}
+.compass-n{top:5px;left:50%;transform:translateX(-50%);}
+.compass-s{bottom:5px;left:50%;transform:translateX(-50%);}
+.compass-e{right:7px;top:50%;transform:translateY(-50%);}
+.compass-w{left:7px;top:50%;transform:translateY(-50%);}
+.compass-needle{width:3px;height:34px;background:linear-gradient(var(--danger) 50%,var(--text3) 50%);border-radius:2px;transform:rotate(35deg);}
+
+/* MODAL / DETAIL PANEL */
+.detail-panel{display:none;position:fixed;top:54px;left:0;right:0;bottom:66px;background:var(--bg);z-index:300;overflow-y:auto;padding:16px;animation:slideUp .25s ease;}
+.detail-panel.open{display:block;}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.detail-back{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text2);margin-bottom:16px;}
+.detail-back:hover{color:var(--text);}
+.detail-back svg{width:18px;height:18px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:10px 18px;font-size:13px;font-weight:500;z-index:400;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.fire{border-color:rgba(255,75,31,.5);color:var(--fire2);}
+.toast.ok{border-color:rgba(34,197,94,.5);color:var(--ok);}
+.toast.danger{border-color:rgba(239,68,68,.5);color:var(--danger);}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* RANGE */
+input[type=range]{width:100%;accent-color:var(--fire);}
+input[type=text]{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;}
+input[type=text]:focus{border-color:var(--border2);}
+
+.divider{height:1px;background:var(--border);margin:12px 0;}
+.mb12{margin-bottom:12px;}
+.mb16{margin-bottom:16px;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+        <path d="M12 2C8.5 6 5 9 5 13a7 7 0 0014 0c0-4-3.5-7-7-11z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">FireWatch</div>
+      <div class="logo-sub">EUROPE · LIVE</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+    <div class="time-badge" id="clock">--:--:--</div>
+    <button class="emergency-btn" onclick="triggerEmergency()">🚨 Alert</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main" id="mainContent">
+
+  <!-- ===== DASHBOARD ===== -->
+  <section class="section active" id="sec-dashboard">
+    <div class="sec-title">Overview</div>
+    <div class="sec-sub">Active fires across Europe right now</div>
+
+    <div class="alert-banner danger">
+      <span>🔥</span>
+      <span><strong>Active fire near Roskilde, Denmark</strong> — Wind is pushing flames toward Lejre forest. 3 drone teams watching.</span>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat fire"><div class="stat-label">Fires burning now</div><div class="stat-value fire" id="s-fires">3</div><div class="stat-sub">1 in Denmark</div></div>
+      <div class="stat warn"><div class="stat-label">Area on fire (hectares)</div><div class="stat-value warn" id="s-area">1,247</div><div class="stat-sub">≈ 1,700 football pitches</div></div>
+      <div class="stat ok"><div class="stat-label">Drones in the air</div><div class="stat-value ok" id="s-drones">9</div><div class="stat-sub">All connected</div></div>
+      <div class="stat info"><div class="stat-label">Teams on the ground</div><div class="stat-value info" id="s-teams">14</div><div class="stat-sub">142 firefighters</div></div>
+    </div>
+
+    <!-- MAP -->
+    <div class="card mb16">
+      <div class="card-header">
+        <div class="ldot" style="background:var(--danger);box-shadow:0 0 6px var(--danger);"></div>
+        <span class="card-title">Live Fire Map — Europe</span>
+        <div style="display:flex;gap:6px;">
+          <div class="map-chip live">● LIVE</div>
+          <div class="map-chip ai">AI ON</div>
+        </div>
+      </div>
+      <div class="card-body" style="padding:10px;">
+        <div class="map-wrap" style="height:260px;">
+          <canvas id="euroMap" class="map-canvas" style="height:260px;"></canvas>
+          <div class="map-overlay-tl">
+            <div class="map-chip sat">SAT SYNC</div>
+          </div>
+          <div class="map-overlay-br">
+            <div class="map-zoom" onclick="toast('Zooming in on Denmark','fire')">+</div>
+            <div class="map-zoom" onclick="toast('Zooming out','fire')">−</div>
+            <div class="map-zoom" onclick="toast('Resetting view','fire')">⊕</div>
+          </div>
+          <div class="map-overlay-bl">
+            <div class="legend-row"><div class="ldot" style="background:var(--danger)"></div>Extreme fire</div>
+            <div class="legend-row"><div class="ldot" style="background:var(--fire2)"></div>Active fire</div>
+            <div class="legend-row"><div class="ldot" style="background:var(--warn)"></div>At-risk area</div>
+            <div class="legend-row"><div class="ldot" style="background:var(--cyan)"></div>Drone position</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVE FIRES -->
+    <div class="card mb16">
+      <div class="card-header">
+        <span class="card-title">🔥 Active Fires</span>
+        <span style="font-size:11px;color:var(--text3);">Tap to see details</span>
+      </div>
+      <div class="card-body">
+        <div class="fire-item" onclick="openFire('roskilde')">
+          <div class="fire-badge extreme"><span>EXT</span><span class="size">847</span><span>ha</span></div>
+          <div class="fire-info">
+            <div class="fire-name">Roskilde Forest</div>
+            <div class="fire-loc">🇩🇰 Denmark · Near Lejre · 4h 23m burning</div>
+          </div>
+          <span class="fire-arrow">›</span>
+        </div>
+        <div class="fire-item" onclick="openFire('aragon')">
+          <div class="fire-badge high"><span>HIGH</span><span class="size">312</span><span>ha</span></div>
+          <div class="fire-info">
+            <div class="fire-name">Monegros, Aragón</div>
+            <div class="fire-loc">🇪🇸 Spain · Near Zaragoza · 1h 55m burning</div>
+          </div>
+          <span class="fire-arrow">›</span>
+        </div>
+        <div class="fire-item" onclick="openFire('attica')">
+          <div class="fire-badge medium"><span>MED</span><span class="size">88</span><span>ha</span></div>
+          <div class="fire-info">
+            <div class="fire-name">Attica Region</div>
+            <div class="fire-loc">🇬🇷 Greece · East of Athens · 0h 31m burning</div>
+          </div>
+          <span class="fire-arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Quick Actions</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn btn-danger btn-full" onclick="openEvacPanel()">🚨 Evacuate area</button>
+          <button class="btn btn-fire btn-full" onclick="dispatchDrone()">🚁 Send drone</button>
+          <button class="btn btn-warn btn-full" onclick="toast('Public alert sent to 2,340 phones','ok')">📱 Public alert</button>
+          <button class="btn btn-full" onclick="showSection('reports')">📊 Show report</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LIVE VIDEO ===== -->
+  <section class="section" id="sec-video">
+    <div class="sec-title">Live Camera Feeds</div>
+    <div class="sec-sub">Tap any feed to see it full screen</div>
+
+    <!-- CITY SELECTOR -->
+    <div class="city-list" id="cityTabs">
+      <div class="city-chip active" onclick="selectCity(this,'dk')"><span class="flag">🇩🇰</span>Denmark</div>
+      <div class="city-chip" onclick="selectCity(this,'es')"><span class="flag">🇪🇸</span>Spain</div>
+      <div class="city-chip" onclick="selectCity(this,'gr')"><span class="flag">🇬🇷</span>Greece</div>
+      <div class="city-chip" onclick="selectCity(this,'pt')"><span class="flag">🇵🇹</span>Portugal</div>
+      <div class="city-chip" onclick="selectCity(this,'fr')"><span class="flag">🇫🇷</span>France</div>
+      <div class="city-chip" onclick="selectCity(this,'se')"><span class="flag">🇸🇪</span>Sweden</div>
+    </div>
+
+    <div id="videoContent"></div>
+  </section>
+
+  <!-- ===== DRONES ===== -->
+  <section class="section" id="sec-drones">
+    <div class="sec-title">Drone Fleet</div>
+    <div class="sec-sub">Control all drones from here. Tap a drone to manage it.</div>
+
+    <div class="stat-row">
+      <div class="stat ok"><div class="stat-label">Flying now</div><div class="stat-value ok">9</div></div>
+      <div class="stat warn"><div class="stat-label">Returning</div><div class="stat-value warn">1</div></div>
+      <div class="stat info"><div class="stat-label">Charging</div><div class="stat-value info">1</div></div>
+      <div class="stat"><div class="stat-label">On standby</div><div class="stat-value">1</div></div>
+    </div>
+
+    <div class="btn-row mb16">
+      <button class="btn btn-fire" onclick="toast('All 9 drones moving to Roskilde fire','fire')">🔥 Focus all on biggest fire</button>
+      <button class="btn btn-ok" onclick="toast('Drones spreading to cover all zones','ok')">📡 Spread across all fires</button>
+    </div>
+
+    <div class="drone-list" id="droneList"></div>
+  </section>
+
+  <!-- ===== WEATHER ===== -->
+  <section class="section" id="sec-weather">
+    <div class="sec-title">Weather Conditions</div>
+    <div class="sec-sub">Wind and temperature are the biggest factors in how fast fires spread</div>
+
+    <div class="alert-banner warn">
+      <span>⚠️</span>
+      <span><strong>Extreme fire danger today</strong> — Hot, dry, and windy. Even a small spark can start a large fire.</span>
+    </div>
+
+    <div class="card mb16">
+      <div class="card-header"><span class="card-title">Right Now — Denmark 🇩🇰</span>
+        <select style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text2);font-size:12px;cursor:pointer;" onchange="toast('Showing weather for '+this.options[this.selectedIndex].text,'info')">
+          <option>Copenhagen</option><option>Roskilde</option><option>Odense</option><option>Aarhus</option><option>Aalborg</option>
+        </select>
+      </div>
+      <div class="card-body">
+        <div class="weather-grid">
+          <div class="w-card"><div class="w-icon">💨</div><div class="w-val" style="color:var(--warn)">42 km/h</div><div class="w-label">Wind — NW</div></div>
+          <div class="w-card"><div class="w-icon">🌡️</div><div class="w-val" style="color:var(--danger)">33°C</div><div class="w-label">Temperature</div></div>
+          <div class="w-card"><div class="w-icon">💧</div><div class="w-val" style="color:var(--danger)">14%</div><div class="w-label">Humidity</div></div>
+          <div class="w-card"><div class="w-icon">☀️</div><div class="w-val" style="color:var(--warn)">UV 9</div><div class="w-label">UV Index</div></div>
+          <div class="w-card"><div class="w-icon">🏜️</div><div class="w-val" style="color:var(--danger)">92/100</div><div class="w-label">Drought level</div></div>
+          <div class="w-card"><div class="w-icon">🌿</div><div class="w-val" style="color:var(--danger)">8%</div><div class="w-label">Plant moisture</div></div>
+        </div>
+        <div class="compass-outer">
+          <span class="compass-n">N</span><span class="compass-s">S</span>
+          <span class="compass-e">E</span><span class="compass-w">W</span>
+          <div class="compass-needle"></div>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--warn);font-weight:600;">Wind blowing NW at 42 km/h</div>
+        <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:3px;">Fire is spreading toward the northwest</div>
+      </div>
+    </div>
+
+    <div class="card mb16">
+      <div class="card-header"><span class="card-title">Next 12 Hours</span></div>
+      <div class="card-body" style="padding-bottom:6px;">
+        <div class="forecast-strip" id="forecastStrip"></div>
+        <div style="background:var(--danger-bg);border-radius:8px;padding:10px;border:1px solid rgba(239,68,68,.2);">
+          <div style="font-size:12px;font-weight:600;color:var(--danger);margin-bottom:3px;">Wind will get stronger at 17:00</div>
+          <div style="font-size:11px;color:var(--text2);">Gusts up to 58 km/h expected. Fire risk will increase. Extra drones will be sent out automatically.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Other Countries</span></div>
+      <div class="card-body">
+        <div class="kpi-row"><span class="kpi-label">🇪🇸 Spain (Aragón)</span><span class="kpi-val" style="color:var(--danger)">40°C · Wind: 35 km/h · Hum: 8%</span></div>
+        <div class="kpi-row"><span class="kpi-label">🇬🇷 Greece (Athens)</span><span class="kpi-val" style="color:var(--danger)">38°C · Wind: 28 km/h · Hum: 10%</span></div>
+        <div class="kpi-row"><span class="kpi-label">🇵🇹 Portugal (Lisbon)</span><span class="kpi-val" style="color:var(--warn)">35°C · Wind: 20 km/h · Hum: 18%</span></div>
+        <div class="kpi-row"><span class="kpi-label">🇫🇷 France (Bordeaux)</span><span class="kpi-val" style="color:var(--warn)">32°C · Wind: 18 km/h · Hum: 22%</span></div>
+        <div class="kpi-row"><span class="kpi-label">🇸🇪 Sweden (Malmö)</span><span class="kpi-val" style="color:var(--ok)">26°C · Wind: 12 km/h · Hum: 35%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ALERTS ===== -->
+  <section class="section" id="sec-alerts">
+    <div class="sec-title">Alerts</div>
+    <div class="sec-sub">Tap any alert to take action</div>
+
+    <div style="display:flex;gap:8px;margin-bottom:14px;" id="alertFilters">
+      <button class="btn btn-danger" onclick="filterAlerts('all',this)">All (7)</button>
+      <button class="btn" onclick="filterAlerts('urgent',this)">Urgent</button>
+      <button class="btn" onclick="filterAlerts('info',this)">Information</button>
+      <button class="btn" onclick="filterAlerts('resolved',this)">Resolved</button>
+    </div>
+
+    <div id="alertList"></div>
+  </section>
+
+  <!-- ===== MORE ===== -->
+  <section class="section" id="sec-more">
+    <div class="sec-title">More</div>
+    <div class="sec-sub">Tools, teams, resources and reports</div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+      <div class="card" style="cursor:pointer;" onclick="openSubSection('teams')">
+        <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="font-size:22px;">👷</div>
+          <div style="flex:1;"><div style="font-weight:600;">Ground Teams</div><div style="font-size:11px;color:var(--text3);">Track 14 firefighter teams in the field</div></div>
+          <span style="color:var(--text3);">›</span>
+        </div>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="openSubSection('resources')">
+        <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="font-size:22px;">🚒</div>
+          <div style="flex:1;"><div style="font-weight:600;">Equipment & Water</div><div style="font-size:11px;color:var(--text3);">Trucks, helicopters and water supplies</div></div>
+          <span style="color:var(--text3);">›</span>
+        </div>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="openSubSection('evacuation')">
+        <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="font-size:22px;">🚨</div>
+          <div style="flex:1;"><div style="font-weight:600;">Evacuation Zones</div><div style="font-size:11px;color:var(--text3);">Areas that may need to evacuate</div></div>
+          <span style="color:var(--text3);font-family:'DM Mono',monospace;font-size:11px;color:var(--danger);">ACTION NEEDED ›</span>
+        </div>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="openSubSection('ai')">
+        <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="font-size:22px;">🤖</div>
+          <div style="flex:1;"><div style="font-weight:600;">AI Predictions</div><div style="font-size:11px;color:var(--text3);">Where fires might spread in the next 6 hours</div></div>
+          <span style="color:var(--text3);">›</span>
+        </div>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="openSubSection('reports')">
+        <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="font-size:22px;">📊</div>
+          <div style="flex:1;"><div style="font-weight:600;">Reports & Statistics</div><div style="font-size:11px;color:var(--text3);">This season's damage, costs and improvements</div></div>
+          <span style="color:var(--text3);">›</span>
+        </div>
+      </div>
+      <div class="card" style="cursor:pointer;" onclick="openSubSection('training')">
+        <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="font-size:22px;">🎮</div>
+          <div style="flex:1;"><div style="font-weight:600;">Training Simulations</div><div style="font-size:11px;color:var(--text3);">Practice responding to fire scenarios</div></div>
+          <span style="color:var(--text3);">›</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">📣 Report a fire or smoke</span></div>
+      <div class="card-body">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">If you see smoke or fire, report it here. Our drones will check immediately.</div>
+        <input type="text" placeholder="Describe what you see and where…" id="citizenReport">
+        <div class="btn-row">
+          <button class="btn btn-fire btn-full" onclick="submitReport()">📍 Submit report</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- DETAIL PANELS (slide up) -->
+<div class="detail-panel" id="panel-fire">
+  <div class="detail-back" onclick="closePanel('panel-fire')">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 3L3 10l7 7M3 10h14"/></svg>
+    Back to Overview
+  </div>
+  <div id="panel-fire-content"></div>
+</div>
+
+<div class="detail-panel" id="panel-sub">
+  <div class="detail-back" onclick="closePanel('panel-sub')">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 3L3 10l7 7M3 10h14"/></svg>
+    <span id="panel-sub-back">Back</span>
+  </div>
+  <div id="panel-sub-content"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-tab active" onclick="showSection('dashboard',this)" id="tab-dashboard">
+    <svg viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg>
+    <span>Overview</span>
+  </button>
+  <button class="nav-tab" onclick="showSection('video',this)" id="tab-video">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 5a2 2 0 012-2h8a2 2 0 012 2v5l4-3v6l-4-3v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5z"/></svg>
+    <span>Live Video</span>
+  </button>
+  <button class="nav-tab" onclick="showSection('drones',this)" id="tab-drones">
+    <div class="nav-badge">9</div>
+    <svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="2"/><circle cx="3" cy="3" r="2"/><circle cx="17" cy="3" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 5l3 3M15 5l-3 3M5 15l3-3M15 15l-3-3"/></svg>
+    <span>Drones</span>
+  </button>
+  <button class="nav-tab" onclick="showSection('weather',this)" id="tab-weather">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 10a5 5 0 019.9-1A3 3 0 1115 15H6a4 4 0 01-1-7.9z"/></svg>
+    <span>Weather</span>
+  </button>
+  <button class="nav-tab" onclick="showSection('alerts',this)" id="tab-alerts">
+    <div class="nav-badge">7</div>
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v4l-2 2v1h16v-1l-2-2V8a6 6 0 00-6-6zm0 16a2 2 0 002-2H8a2 2 0 002 2z"/></svg>
+    <span>Alerts</span>
+  </button>
+  <button class="nav-tab" onclick="showSection('more',this)" id="tab-more">
+    <svg viewBox="0 0 20 20" fill="currentColor"><circle cx="5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15" cy="10" r="1.5"/></svg>
+    <span>More</span>
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toastEl"></div>
+
+<script>
+// ============ CLOCK ============
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('da-DK');
+}
+setInterval(updateClock,1000); updateClock();
+
+// ============ SECTION NAV ============
+function showSection(id,tab){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(tab) tab.classList.add('active');
+  else document.getElementById('tab-'+id).classList.add('active');
+  // Init content
+  if(id==='video') initVideo();
+  if(id==='drones') buildDrones();
+  if(id==='alerts') buildAlerts('all');
+  if(id==='weather') buildForecast();
+  if(id==='dashboard') drawEuroMap();
+}
+
+// ============ TOAST ============
+function toast(msg, type='info'){
+  const el=document.getElementById('toastEl');
+  el.textContent=msg; el.className='toast '+(type||'');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ============ EMERGENCY ============
+function triggerEmergency(){
+  if(confirm('Send emergency broadcast to all teams and public alerts?')){
+    toast('🚨 Emergency broadcast sent to 14 teams + 2,340 residents','danger');
+  }
+}
+
+// ============ PANEL SYSTEM ============
+function closePanel(id){ document.getElementById(id).classList.remove('open'); }
+
+// ============ FIRE DETAIL ============
+const fires = {
+  roskilde:{
+    name:'Roskilde Forest',flag:'🇩🇰',country:'Denmark',area:847,started:'10:11',duration:'4h 23m',
+    severity:'EXTREME',wind:'NW 42 km/h',temp:'33°C',humidity:'14%',
+    teams:6,drones:3,description:'A fire started near Ledreborg forest, likely from a campfire. Strong northwest winds are pushing it toward the village of Lejre (population: 2,100). 6 firefighter teams are working to stop it.',
+    spread:'The fire is growing about 28 meters per minute. At this rate it could reach the village edge in 4 hours.',
+    actions:['Send 2 more drones','Alert Lejre residents','Block road B4','Request water helicopter']
+  },
+  aragon:{
+    name:'Monegros, Aragón',flag:'🇪🇸',country:'Spain',area:312,started:'12:39',duration:'1h 55m',
+    severity:'HIGH',wind:'SW 35 km/h',temp:'40°C',humidity:'8%',
+    teams:5,drones:4,description:'Dry grassland fire in the Monegros desert area near Zaragoza. High temperatures and dry vegetation are making this difficult to control.',
+    spread:'Growing at 15 meters per minute. Closest town is 8 km away.',
+    actions:['Deploy retardant plane','Reinforce south barrier','Monitor town of Bujaraloz']
+  },
+  attica:{
+    name:'Attica Region',flag:'🇬🇷',country:'Greece',area:88,started:'14:03',duration:'0h 31m',
+    severity:'MEDIUM',wind:'E 28 km/h',temp:'38°C',humidity:'10%',
+    teams:3,drones:2,description:'New fire east of Athens in dry pine forest. Quickly detected by drone FW-07 from smoke before flames were visible. Teams are responding.',
+    spread:'Early stage — growing slowly. 12 km from nearest Athens suburb.',
+    actions:['Keep monitoring','Pre-alert nearby villages','Check for more ignition points']
+  }
+};
+
+function openFire(id){
+  const f=fires[id];
+  const sevColor=f.severity==='EXTREME'?'var(--danger)':f.severity==='HIGH'?'var(--fire2)':'var(--warn)';
+  document.getElementById('panel-fire-content').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="font-size:28px;">${f.flag}</div>
+      <div><div style="font-size:20px;font-weight:700;">${f.name}</div>
+      <div style="font-size:11px;color:var(--text3);">${f.country}</div></div>
+      <div style="margin-left:auto;background:${sevColor};color:white;border-radius:8px;padding:4px 12px;font-size:11px;font-weight:700;">${f.severity}</div>
+    </div>
+    <div class="alert-banner danger"><span>🔥</span><span>${f.description}</span></div>
+    <div class="stat-row">
+      <div class="stat fire"><div class="stat-label">Area burning</div><div class="stat-value fire">${f.area}ha</div><div class="stat-sub">≈ ${Math.round(f.area*1.4)} football pitches</div></div>
+      <div class="stat warn"><div class="stat-label">Burning since</div><div class="stat-value warn" style="font-size:18px;">${f.duration}</div><div class="stat-sub">Started at ${f.started}</div></div>
+      <div class="stat ok"><div class="stat-label">Drones watching</div><div class="stat-value ok">${f.drones}</div></div>
+      <div class="stat info"><div class="stat-label">Teams fighting</div><div class="stat-value info">${f.teams}</div></div>
+    </div>
+    <div class="card mb16">
+      <div class="card-header"><span class="card-title">Where is this fire going?</span></div>
+      <div class="card-body"><div style="font-size:13px;color:var(--text2);line-height:1.6;">${f.spread}</div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="w-card"><div class="w-icon">💨</div><div style="font-size:14px;font-weight:700;color:var(--warn)">${f.wind}</div><div class="w-label">Wind</div></div>
+        <div class="w-card"><div class="w-icon">🌡️</div><div style="font-size:14px;font-weight:700;color:var(--danger)">${f.temp}</div><div class="w-label">Temperature</div></div>
+        <div class="w-card"><div class="w-icon">💧</div><div style="font-size:14px;font-weight:700;color:var(--danger)">${f.humidity}</div><div class="w-label">Humidity</div></div>
+      </div></div>
+    </div>
+    <div class="card mb16">
+      <div class="card-header"><span class="card-title">Live video from drone</span></div>
+      <div class="card-body" style="padding:10px;">
+        <div class="video-feed" onclick="toast('Opening full screen video...')">
+          <canvas id="fireDetailVideo" style="display:block;width:100%;height:180px;"></canvas>
+          <div class="video-overlay">
+            <div class="video-top"><span class="video-chip rec">● REC</span><span class="video-chip info">THERMAL</span></div>
+            <div class="video-bottom"><span class="video-name">${f.name}</span><span class="video-meta">LIVE · ${new Date().toLocaleTimeString()}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Suggested actions</span></div>
+      <div class="card-body">
+        ${f.actions.map((a,i)=>`<button class="btn btn-full mb12" style="justify-content:flex-start;gap:10px;" onclick="toast('Action: ${a} — sent','ok')"><span style="background:var(--fire-glow);color:var(--fire2);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">${i+1}</span>${a}</button>`).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById('panel-fire').classList.add('open');
+  setTimeout(()=>drawFireVideo('fireDetailVideo'),100);
+}
+
+function drawFireVideo(canvasId){
+  const c=document.getElementById(canvasId); if(!c)return;
+  const ctx=c.getContext('2d');
+  c.width=c.offsetWidth||400; c.height=c.offsetHeight||180;
+  const w=c.width,h=c.height;
+  ctx.fillStyle='#050a14'; ctx.fillRect(0,0,w,h);
+  // cool background
+  for(let i=0;i<6;i++){
+    const x=Math.random()*w,y=Math.random()*h,r=15+Math.random()*35;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba(20,40,80,.5)'); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  }
+  [[w*.35,h*.45,55,'rgba(255,220,0,.95)','rgba(200,50,0,.6)'],[w*.55,h*.35,35,'rgba(255,160,0,.8)','rgba(180,40,0,.5)'],[w*.25,h*.6,22,'rgba(255,100,0,.7)','rgba(150,30,0,.4)']].forEach(hs=>{
+    const g=ctx.createRadialGradient(hs[0],hs[1],0,hs[0],hs[1],hs[2]);
+    g.addColorStop(0,hs[3]); g.addColorStop(.4,hs[4]); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  });
+  // crosshair
+  ctx.strokeStyle='rgba(255,255,0,.6)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(w*.35-12,h*.45);ctx.lineTo(w*.35+12,h*.45);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(w*.35,h*.45-12);ctx.lineTo(w*.35,h*.45+12);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(w*.35,h*.45,10,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,0,.7)';ctx.stroke();
+  // scanlines
+  ctx.fillStyle='rgba(0,0,0,.1)';
+  for(let y=0;y<h;y+=3)ctx.fillRect(0,y,w,1);
+}
+
+// ============ SUB SECTIONS ============
+function openSubSection(id){
+  const content = {
+    teams: buildTeamsHTML(),
+    resources: buildResourcesHTML(),
+    evacuation: buildEvacHTML(),
+    ai: buildAIHTML(),
+    reports: buildReportsHTML(),
+    training: buildTrainingHTML()
+  };
+  const titles = {teams:'Ground Teams',resources:'Equipment & Water',evacuation:'Evacuation Zones',ai:'AI Predictions',reports:'Reports',training:'Training'};
+  document.getElementById('panel-sub-back').textContent='Back to More';
+  document.getElementById('panel-sub-content').innerHTML=`<div class="sec-title">${titles[id]}</div>`+content[id];
+  document.getElementById('panel-sub').classList.add('open');
+}
+
+function buildTeamsHTML(){
+  const teams=[
+    {id:'Alpha-1',role:'Attack team',loc:'Roskilde Forest NW',status:'danger',members:12,task:'Fighting fire at north edge'},
+    {id:'Alpha-2',role:'Attack team',loc:'Roskilde Forest SE',status:'ok',members:10,task:'Holding the south line'},
+    {id:'Alpha-3',role:'Containment',loc:'Attica Region',status:'ok',members:8,task:'Building firebreak'},
+    {id:'Bravo-1',role:'Attack team',loc:'Zone 12 East',status:'warn',members:11,task:'⚠️ Too close to fire — retreating'},
+    {id:'Bravo-2',role:'Evacuation help',loc:'Near Lejre village',status:'info',members:9,task:'Helping residents evacuate'},
+    {id:'Charlie-1',role:'Supplies',loc:'Base Camp 1',status:'neutral',members:6,task:'Refilling water trucks'},
+    {id:'Delta-1',role:'Medical',loc:'Staging Area 2',status:'info',members:4,task:'Standing by'},
+  ];
+  return `<div class="sec-sub mb16">14 teams · 142 firefighters deployed</div>
+  <div class="btn-row mb16">
+    <button class="btn btn-fire" onclick="toast('Broadcast sent to all 14 teams','ok')">📢 Message all teams</button>
+    <button class="btn btn-danger" onclick="toast('Retreat order sent to Bravo-1','danger')">⚠️ Retreat Bravo-1</button>
+  </div>
+  ${teams.map(t=>{
+    const sMap={danger:'danger',ok:'ok',warn:'warn',info:'info',neutral:'neutral'};
+    const sLabel={danger:'⚠️ IN DANGER',ok:'✓ OK',warn:'! WARNING',info:'ℹ ACTIVE',neutral:'— STANDBY'};
+    return `<div class="team-card ${t.status==='danger'?'danger-zone':''}" onclick="toast('Messaging ${t.id}...','info')">
+      <div class="team-head">
+        <div class="team-avatar" style="background:var(--bg4);color:var(--text2);">${t.id.substring(0,2)}</div>
+        <div><div class="team-name">${t.id} — ${t.role}</div><div class="team-loc">${t.loc} · ${t.members} people</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">${t.task}</div>
+      <div class="team-badges"><span class="badge ${sMap[t.status]}">${sLabel[t.status]}</span></div>
+    </div>`;
+  }).join('')}`;
+}
+
+function buildResourcesHTML(){
+  const items=[
+    {icon:'🚒',name:'Fire trucks',detail:'18 of 24 deployed',count:'18/24',color:'var(--ok)'},
+    {icon:'🚁',name:'Helicopters',detail:'5 in the air, 3 on ground',count:'5/8',color:'var(--warn)'},
+    {icon:'💧',name:'Water (cubic meters)',detail:'4,200 m³ left — about 6 hours',count:'4,200',color:'var(--warn)'},
+    {icon:'✈️',name:'Retardant planes',detail:'2 available',count:'2/2',color:'var(--ok)'},
+    {icon:'🧯',name:'Foam units',detail:'6 deployed',count:'6/6',color:'var(--ok)'},
+    {icon:'🏥',name:'Medical teams',detail:'4 on standby',count:'4/4',color:'var(--info)'},
+  ];
+  return `<div class="sec-sub mb16">All resources across 3 active fires</div>
+  <div class="card mb16"><div class="card-body">
+    ${items.map(r=>`<div class="res-row">
+      <div class="res-icon">${r.icon}</div>
+      <div class="res-info"><div class="res-name">${r.name}</div><div class="res-detail">${r.detail}</div></div>
+      <div class="res-count" style="color:${r.color}">${r.count}</div>
+    </div>`).join('')}
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">Water sources near Roskilde 🇩🇰</span></div><div class="card-body">
+    <div class="kpi-row"><span class="kpi-label">Lake Roskilde</span><span class="kpi-val" style="color:var(--ok)">2.1 km away · Unlimited</span></div>
+    <div class="kpi-row"><span class="kpi-label">Reservoir R-7</span><span class="kpi-val" style="color:var(--ok)">1,800 m³ · 3.2 km away</span></div>
+    <div class="kpi-row"><span class="kpi-label">Mobile tank T-04</span><span class="kpi-val" style="color:var(--warn)">600 m³ · Running low</span></div>
+    <div class="kpi-row"><span class="kpi-label">Helicopter lake drop</span><span class="kpi-val" style="color:var(--info)">Isefjord · 8 km away</span></div>
+    <button class="btn btn-fire btn-full mt12" style="margin-top:10px;" onclick="toast('Requesting extra water helicopter','ok')">🚁 Request water helicopter</button>
+  </div></div>`;
+}
+
+function buildEvacHTML(){
+  return `<div class="sec-sub mb16">Areas that may need to leave their homes</div>
+  <div class="evac-zone red" onclick="toast('Sending evacuation order to Lejre village','danger')">
+    <div class="evac-zone-head"><div class="evac-title">🔴 Lejre village — Evacuate NOW</div><div class="evac-status" style="color:var(--danger)">340 PEOPLE</div></div>
+    <div class="evac-desc">The fire could reach the village edge in 4 hours. We recommend leaving now.<br><strong>Tap to send evacuation order →</strong></div>
+  </div>
+  <div class="evac-zone orange" onclick="toast('Pre-alert sent to Hvalsø — 1,200 residents notified','warn')">
+    <div class="evac-zone-head"><div class="evac-title">🟠 Hvalsø town — Get ready</div><div class="evac-status" style="color:var(--fire2)">1,200 PEOPLE</div></div>
+    <div class="evac-desc">Not in immediate danger, but please prepare to leave. Pack essentials. Tap to send warning.</div>
+  </div>
+  <div class="evac-zone yellow" onclick="toast('Information alert sent to Ringsted area','info')">
+    <div class="evac-zone-head"><div class="evac-title">🟡 Ringsted area — Stay informed</div><div class="evac-status" style="color:var(--warn)">8,400 PEOPLE</div></div>
+    <div class="evac-desc">Watch local news. No action needed yet. Fire is 12+ km away.</div>
+  </div>
+  <div class="evac-zone green">
+    <div class="evac-zone-head"><div class="evac-title">🟢 Copenhagen — Safe</div><div class="evac-status" style="color:var(--ok)">794,000 PEOPLE</div></div>
+    <div class="evac-desc">No risk. Normal activities continue.</div>
+  </div>
+  <div class="card" style="margin-top:12px;"><div class="card-header"><span class="card-title">Exit routes from Roskilde area</span></div><div class="card-body">
+    <div class="kpi-row"><span class="kpi-label">Route 1 — Road 14 North</span><span class="kpi-val" style="color:var(--ok)">✓ CLEAR</span></div>
+    <div class="kpi-row"><span class="kpi-label">Route 2 — Road 23 West</span><span class="kpi-val" style="color:var(--ok)">✓ CLEAR</span></div>
+    <div class="kpi-row"><span class="kpi-label">Route 3 — Sector 4 road</span><span class="kpi-val" style="color:var(--danger)">✗ BLOCKED</span></div>
+    <div class="kpi-row"><span class="kpi-label">Route 4 — Train to Copenhagen</span><span class="kpi-val" style="color:var(--ok)">✓ RUNNING</span></div>
+  </div></div>`;
+}
+
+function buildAIHTML(){
+  return `<div class="sec-sub mb16">Our AI looks at wind, terrain and vegetation to predict where fires will spread</div>
+  <div class="alert-banner info"><span>🤖</span><span>AI model accuracy this season: <strong>94%</strong>. Based on 180 days of real fire data across Europe.</span></div>
+  <div class="card mb16"><div class="card-header"><span class="card-title">Roskilde fire — next 6 hours</span></div><div class="card-body">
+    <div class="map-wrap" style="height:200px;"><canvas id="aiMap" style="height:200px;width:100%;display:block;"></canvas>
+    <div class="map-overlay-tl"><div class="map-chip ai">AI PROJECTION</div></div>
+    <div class="map-overlay-bl">
+      <div class="legend-row"><div class="ldot" style="background:var(--danger)"></div>Fire now</div>
+      <div class="legend-row"><div class="ldot" style="background:rgba(255,75,31,.5)"></div>In 2 hours</div>
+      <div class="legend-row"><div class="ldot" style="background:rgba(245,158,11,.4)"></div>In 6 hours</div>
+    </div></div>
+  </div></div>
+  <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Areas at risk (Roskilde)</div>
+  ${[
+    {name:'Ledreborg forest edge',time:'1h 42m away',pop:0,risk:94,color:'var(--danger)'},
+    {name:'Lejre village',time:'4h 15m away',pop:340,risk:76,color:'var(--fire2)'},
+    {name:'Hvalsø farmland',time:'6h 50m away',pop:120,risk:55,color:'var(--warn)'},
+    {name:'Ringsted',time:'12+ hours',pop:8400,risk:21,color:'var(--ok)'},
+  ].map(z=>`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div><div style="font-size:13px;font-weight:600;">${z.name}</div><div style="font-size:11px;color:var(--text3);">Estimated arrival: ${z.time}${z.pop?` · ${z.pop} residents`:''}</div></div>
+      <div style="font-size:22px;font-weight:700;color:${z.color};">${z.risk}%</div>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" style="width:${z.risk}%;background:${z.color};"></div></div>
+  </div>`).join('')}`;
+}
+
+function buildReportsHTML(){
+  return `<div class="sec-sub mb16">This fire season — Denmark and Europe</div>
+  <div class="stat-row">
+    <div class="stat fire"><div class="stat-label">Land burned (2024)</div><div class="stat-value fire" style="font-size:22px">12,340ha</div><div class="stat-sub">↓ 31% less than 2023</div></div>
+    <div class="stat ok"><div class="stat-label">Fires caught early</div><div class="stat-value ok" style="font-size:22px">94%</div><div class="stat-sub">88 of 94 fires</div></div>
+    <div class="stat warn"><div class="stat-label">Total cost 2024</div><div class="stat-value warn" style="font-size:22px">€4.2M</div><div class="stat-sub">↓ 28% less than 2023</div></div>
+    <div class="stat info"><div class="stat-label">Lives saved</div><div class="stat-value info" style="font-size:22px">0</div><div class="stat-sub">No fatalities this season</div></div>
+  </div>
+  <div class="card mb16"><div class="card-header"><span class="card-title">How FireWatch improved response</span></div><div class="card-body">
+    <div class="prog-wrap"><div class="prog-label"><span>Fire spotted 73% faster than before</span><span style="color:var(--ok)">73% better</span></div><div class="prog-bar"><div class="prog-fill" style="width:73%;background:var(--ok);"></div></div></div>
+    <div class="prog-wrap"><div class="prog-label"><span>Teams reached the right place faster</span><span style="color:var(--ok)">88%</span></div><div class="prog-bar"><div class="prog-fill" style="width:88%;background:var(--ok);"></div></div></div>
+    <div class="prog-wrap"><div class="prog-label"><span>Less equipment wasted</span><span style="color:var(--warn)">72%</span></div><div class="prog-bar"><div class="prog-fill" style="width:72%;background:var(--warn);"></div></div></div>
+    <div class="prog-wrap"><div class="prog-label"><span>AI prediction accuracy</span><span style="color:var(--info)">94%</span></div><div class="prog-bar"><div class="prog-fill" style="width:94%;background:var(--info);"></div></div></div>
+  </div></div>
+  <div class="card mb16"><div class="card-header"><span class="card-title">CO₂ and environment</span></div><div class="card-body">
+    <div class="kpi-row"><span class="kpi-label">CO₂ released today (all fires)</span><span class="kpi-val" style="color:var(--danger)">2,847 tonnes</span></div>
+    <div class="kpi-row"><span class="kpi-label">CO₂ saved by catching fires early</span><span class="kpi-val" style="color:var(--ok)">−24,100 tonnes</span></div>
+    <div class="kpi-row"><span class="kpi-label">Animal habitats protected</span><span class="kpi-val" style="color:var(--ok)">3 areas</span></div>
+    <div style="margin-top:10px;background:var(--ok-bg);border-radius:8px;padding:10px;border:1px solid rgba(34,197,94,.2);">
+      <div style="font-size:11px;color:var(--ok);">This season, FireWatch helped avoid 24,100 tonnes of CO₂ — equal to removing 5,200 cars from the road for a year.</div>
+    </div>
+  </div></div>
+  <button class="btn btn-full" style="justify-content:center;" onclick="toast('Downloading PDF report...','info')">📄 Download full report (PDF)</button>`;
+}
+
+function buildTrainingHTML(){
+  const scenarios=[
+    {icon:'🔥',title:'Large forest fire',desc:'A fire spreads fast near a town. Can you stop it before it reaches homes?',level:'Hard',color:'var(--danger)'},
+    {icon:'🌪️',title:'Wind changes direction',desc:'The wind suddenly shifts. Your teams are in the wrong place. React quickly.',level:'Hard',color:'var(--fire2)'},
+    {icon:'🚁',title:'Drones stop working',desc:'3 drones fail mid-fire. Coordinate the rest to keep watching the fire.',level:'Medium',color:'var(--warn)'},
+    {icon:'🏘️',title:'Town needs evacuation',desc:'A fire is approaching a village. Get 340 residents out safely.',level:'Medium',color:'var(--info)'},
+    {icon:'🌿',title:'Spot smoke early',desc:'Watch drone footage and find smoke before a fire starts.',level:'Easy',color:'var(--ok)'},
+    {icon:'📊',title:'Review last exercise',desc:'Look at what went wrong and right in your last training run.',level:'Review',color:'var(--text3)'},
+  ];
+  return `<div class="sec-sub mb16">Practice responding to fires without any real risk</div>
+  <div class="alert-banner info"><span>🎮</span><span>Training mode is completely simulated. No real fires or teams are affected.</span></div>
+  ${scenarios.map(s=>`<div class="card mb12" style="cursor:pointer;" onclick="startTraining('${s.title}')">
+    <div class="card-body" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+      <div style="font-size:24px;">${s.icon}</div>
+      <div style="flex:1;"><div style="font-size:14px;font-weight:600;">${s.title}</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">${s.desc}</div></div>
+      <div style="text-align:right;"><span style="font-size:10px;font-weight:600;color:${s.color};font-family:'DM Mono',monospace;">${s.level}</span><div style="font-size:18px;color:var(--text3);">›</div></div>
+    </div>
+  </div>`).join('')}`;
+}
+
+function startTraining(name){
+  if(confirm(`Start training scenario: "${name}"?\n\nAll data will be simulated.`)){
+    toast('Starting simulation: '+name,'info');
+  }
+}
+
+// ============ VIDEO SYSTEM ============
+const cityFeeds = {
+  dk:[
+    {id:'dk1',name:'Roskilde Forest',sub:'🇩🇰 Denmark · ACTIVE FIRE',mode:'THERMAL',bat:74,hot:14},
+    {id:'dk2',name:'Gribskov Forest',sub:'🇩🇰 Denmark · Patrol',mode:'RGB',bat:88,hot:0},
+    {id:'dk3',name:'Thy National Park',sub:'🇩🇰 Denmark · Watching',mode:'RGB',bat:61,hot:0},
+  ],
+  es:[
+    {id:'es1',name:'Monegros, Aragón',sub:'🇪🇸 Spain · ACTIVE FIRE',mode:'THERMAL',bat:55,hot:8},
+    {id:'es2',name:'Sierra Nevada',sub:'🇪🇸 Spain · Patrol',mode:'RGB',bat:79,hot:0},
+  ],
+  gr:[
+    {id:'gr1',name:'Attica, East Athens',sub:'🇬🇷 Greece · ACTIVE FIRE',mode:'THERMAL',bat:66,hot:5},
+  ],
+  pt:[
+    {id:'pt1',name:'Sintra Forest',sub:'🇵🇹 Portugal · Patrol',mode:'RGB',bat:82,hot:0},
+    {id:'pt2',name:'Algarve Coast',sub:'🇵🇹 Portugal · Monitoring',mode:'RGB',bat:91,hot:0},
+  ],
+  fr:[
+    {id:'fr1',name:'Landes Forest',sub:'🇫🇷 France · Patrol',mode:'RGB',bat:70,hot:0},
+  ],
+  se:[
+    {id:'se1',name:'Dalarna Forest',sub:'🇸🇪 Sweden · Patrol',mode:'RGB',bat:85,hot:0},
+    {id:'se2',name:'Norrland Pine',sub:'🇸🇪 Sweden · Patrol',mode:'RGB',bat:93,hot:0},
+  ],
+};
+let currentCity='dk';
+let videoAnimFrames={};
+
+function selectCity(el,city){
+  document.querySelectorAll('#cityTabs .city-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  currentCity=city;
+  renderVideoFeeds(city);
+}
+
+function initVideo(){ renderVideoFeeds(currentCity); }
+
+function renderVideoFeeds(city){
+  const feeds=cityFeeds[city]||[];
+  const container=document.getElementById('videoContent');
+  if(!feeds.length){container.innerHTML='<div class="alert-banner info"><span>ℹ️</span><span>No drones currently active in this country.</span></div>';return;}
+  const activeFires=feeds.filter(f=>f.hot>0);
+  const patrols=feeds.filter(f=>f.hot===0);
+  let html='';
+  if(activeFires.length){
+    html+=`<div style="font-size:13px;font-weight:600;color:var(--danger);margin-bottom:8px;">🔥 Active fires (${activeFires.length})</div>`;
+    activeFires.forEach(f=>{
+      html+=`<div class="video-feed video-full" onclick="openVideoFull('${f.id}','${f.name}')">
+        <canvas id="vc-${f.id}" style="display:block;width:100%;height:200px;"></canvas>
+        <div class="video-overlay">
+          <div class="video-top"><span class="video-chip rec">● REC</span><span class="video-chip info">${f.mode}</span></div>
+          <div class="video-bottom">
+            <span class="video-name">${f.name}</span>
+            <span class="video-meta">${f.hot} hotspots · Bat: ${f.bat}%</span>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  if(patrols.length){
+    html+=`<div style="font-size:13px;font-weight:600;color:var(--text2);margin:12px 0 8px;">📡 Patrol cameras (${patrols.length})</div>
+    <div class="video-grid">`;
+    patrols.forEach(f=>{
+      html+=`<div class="video-feed" onclick="openVideoFull('${f.id}','${f.name}')">
+        <canvas id="vc-${f.id}" style="display:block;width:100%;height:140px;"></canvas>
+        <div class="video-overlay">
+          <div class="video-top"><span class="video-chip rec">● LIVE</span><span class="video-chip info">${f.mode}</span></div>
+          <div class="video-bottom">
+            <span class="video-name" style="font-size:10px;">${f.name}</span>
+            <span class="video-meta">Bat: ${f.bat}%</span>
+          </div>
+        </div>
+      </div>`;
+    });
+    html+='</div>';
+  }
+  container.innerHTML=html;
+  // Draw canvases
+  setTimeout(()=>{
+    feeds.forEach(f=>{
+      const c=document.getElementById('vc-'+f.id);
+      if(c) animateVideoFeed(c, f.hot>0, f.mode==='THERMAL');
+    });
+  }, 50);
+}
+
+function animateVideoFeed(canvas, hasfire, thermal){
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth||400;
+  canvas.height=canvas.offsetHeight||200;
+  let t=0;
+  function frame(){
+    const w=canvas.width,h=canvas.height;
+    if(thermal){
+      ctx.fillStyle='#050a14'; ctx.fillRect(0,0,w,h);
+      for(let i=0;i<5;i++){
+        const x=(Math.sin(t*.005+i)*w*.3)+w*.5+Math.sin(t*.003+i*2)*20;
+        const y=(Math.cos(t*.004+i)*h*.3)+h*.5;
+        const r=8+Math.random()*20;
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,'rgba(30,50,100,.4)'); g.addColorStop(1,'transparent');
+        ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+      }
+      if(hasfire){
+        const fx=[w*.3,w*.55,w*.2],fy=[h*.45,h*.35,h*.6],fs=[50,30,18];
+        fx.forEach((_,i)=>{
+          const jx=fx[i]+(Math.sin(t*.02+i)*3),jy=fy[i]+(Math.cos(t*.018+i)*2);
+          const g=ctx.createRadialGradient(jx,jy,0,jx,jy,fs[i]);
+          g.addColorStop(0,'rgba(255,240,50,.95)'); g.addColorStop(.3,'rgba(220,80,0,.7)');
+          g.addColorStop(.7,'rgba(150,30,0,.4)'); g.addColorStop(1,'transparent');
+          ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+        });
+        if(Math.floor(t/30)%2===0){
+          ctx.strokeStyle='rgba(255,255,0,.7)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+          ctx.beginPath();ctx.moveTo(fx[0]-10,fy[0]);ctx.lineTo(fx[0]+10,fy[0]);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(fx[0],fy[0]-10);ctx.lineTo(fx[0],fy[0]+10);ctx.stroke();
+          ctx.setLineDash([]); ctx.beginPath();ctx.arc(fx[0],fy[0],9,0,Math.PI*2);ctx.stroke();
+        }
+      }
+    } else {
+      // RGB forest
+      const g=ctx.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,'#1a3a1a'); g.addColorStop(1,'#0d1f0d');
+      ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+      // trees
+      for(let i=0;i<12;i++){
+        const tx=((i*w/12)+Math.sin(t*.001+i)*2)%w;
+        const th=20+Math.sin(i*1.3)*15;
+        ctx.fillStyle=`rgba(20,${50+Math.sin(i+t*.001)*10},20,0.8)`;
+        ctx.beginPath();ctx.moveTo(tx,h-th);ctx.lineTo(tx-8,h);ctx.lineTo(tx+8,h);ctx.fill();
+      }
+      // sky top
+      ctx.fillStyle='rgba(20,40,60,0.6)'; ctx.fillRect(0,0,w,h*.35);
+      // stars
+      if(t%5===0){
+        ctx.fillStyle='rgba(255,255,255,0.6)';
+        for(let s=0;s<8;s++){const sx=Math.random()*w,sy=Math.random()*h*.3;ctx.fillRect(sx,sy,1,1);}
+      }
+      if(hasfire){
+        // orange glow
+        const fg=ctx.createRadialGradient(w*.6,h*.5,0,w*.6,h*.5,80);
+        fg.addColorStop(0,'rgba(255,80,0,.3)'); fg.addColorStop(1,'transparent');
+        ctx.fillStyle=fg; ctx.fillRect(0,0,w,h);
+      }
+    }
+    ctx.fillStyle='rgba(0,0,0,.08)';
+    for(let y=0;y<h;y+=3)ctx.fillRect(0,y,w,1);
+    // timestamp
+    ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(w-80,h-18,78,16);
+    ctx.fillStyle='rgba(255,255,255,.6)'; ctx.font='9px DM Mono,monospace';
+    ctx.fillText(new Date().toLocaleTimeString(),w-75,h-6);
+    t++; videoAnimFrames[canvas.id]=requestAnimationFrame(frame);
+  }
+  if(videoAnimFrames[canvas.id]) cancelAnimationFrame(videoAnimFrames[canvas.id]);
+  frame();
+}
+
+function openVideoFull(id, name){
+  toast('Opening '+name+' full screen — tap back to return','info');
+}
+
+// ============ EURO MAP ============
+function drawEuroMap(){
+  const c=document.getElementById('euroMap'); if(!c)return;
+  const ctx=c.getContext('2d');
+  c.width=c.offsetWidth||400; c.height=260;
+  const w=c.width,h=c.height;
+  // BG
+  ctx.fillStyle='#0d1520'; ctx.fillRect(0,0,w,h);
+  // Sea
+  const sea=ctx.createLinearGradient(0,0,0,h);
+  sea.addColorStop(0,'#0a1520'); sea.addColorStop(1,'#0d2535');
+  ctx.fillStyle=sea; ctx.fillRect(0,0,w,h);
+  // Land masses (simplified Europe)
+  ctx.fillStyle='#1a2a18';
+  // Scandinavia
+  ctx.beginPath();ctx.ellipse(w*.52,h*.18,w*.06,h*.22,-.2,0,Math.PI*2);ctx.fill();
+  // Denmark
+  ctx.fillStyle='#1e3020';
+  ctx.beginPath();ctx.ellipse(w*.47,h*.28,w*.025,h*.05,.1,0,Math.PI*2);ctx.fill();
+  // UK
+  ctx.fillStyle='#1a2a18';
+  ctx.beginPath();ctx.ellipse(w*.32,h*.32,w*.04,h*.1,0,0,Math.PI*2);ctx.fill();
+  // Spain
+  ctx.beginPath();ctx.ellipse(w*.33,h*.65,w*.1,h*.15,0,0,Math.PI*2);ctx.fill();
+  // France
+  ctx.beginPath();ctx.ellipse(w*.4,h*.52,w*.07,h*.12,0,0,Math.PI*2);ctx.fill();
+  // Germany+
+  ctx.beginPath();ctx.ellipse(w*.5,h*.42,w*.07,h*.1,0,0,Math.PI*2);ctx.fill();
+  // Italy
+  ctx.beginPath();ctx.ellipse(w*.53,h*.62,w*.03,h*.13,.3,0,Math.PI*2);ctx.fill();
+  // Greece
+  ctx.fillStyle='#1a2a18';
+  ctx.beginPath();ctx.ellipse(w*.6,h*.7,w*.04,h*.08,0,0,Math.PI*2);ctx.fill();
+  // Portugal
+  ctx.beginPath();ctx.ellipse(w*.27,h*.62,w*.02,h*.07,0,0,Math.PI*2);ctx.fill();
+
+  // Grid lines
+  ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1;
+  for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+
+  // Fire halos
+  function fireHalo(x,y,r,clr){
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,clr); g.addColorStop(.5,clr.replace('0.5','0.15')); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  }
+  // Denmark fire
+  fireHalo(w*.47,h*.28,45,'rgba(239,68,68,0.5)');
+  // Spain fire
+  fireHalo(w*.38,h*.62,35,'rgba(255,90,31,0.4)');
+  // Greece fire
+  fireHalo(w*.62,h*.68,25,'rgba(245,158,11,0.4)');
+
+  // Fire dots
+  function fireDot(x,y,clr,pulse){
+    ctx.fillStyle=clr; ctx.beginPath();ctx.arc(x,y,5+pulse,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=clr.replace('1)','0.4)'); ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(x,y,10+pulse*2,0,Math.PI*2);ctx.stroke();
+  }
+  fireDot(w*.47,h*.28,'rgba(239,68,68,1)',0);
+  fireDot(w*.38,h*.62,'rgba(255,90,31,1)',0);
+  fireDot(w*.62,h*.68,'rgba(245,158,11,1)',0);
+
+  // Drone dots
+  [[w*.45,h*.25],[w*.48,h*.3],[w*.36,h*.6],[w*.63,h*.7]].forEach(d=>{
+    ctx.fillStyle='rgba(6,182,212,.9)'; ctx.beginPath();ctx.arc(d[0],d[1],3,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(6,182,212,.3)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(d[0],d[1],8,0,Math.PI*2);ctx.stroke();
+  });
+
+  // Labels
+  ctx.font='bold 10px DM Mono,monospace';
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  ctx.fillText('🇩🇰 DK',w*.42,h*.23);
+  ctx.fillText('🇪🇸 ES',w*.28,h*.6);
+  ctx.fillText('🇬🇷 GR',w*.64,h*.73);
+}
+
+// ============ DRONES ============
+const droneData=[
+  {id:'FW-01',status:'watching',zone:'Roskilde Forest, DK',cam:'Thermal',bat:74,task:'Watching fire edge'},
+  {id:'FW-02',status:'watching',zone:'Roskilde Forest, DK',cam:'Thermal',bat:88,task:'New hotspot check'},
+  {id:'FW-03',status:'returning',zone:'Going back to base',cam:'RGB',bat:18,task:'Battery almost empty'},
+  {id:'FW-04',status:'flying',zone:'Monegros, Spain',cam:'Thermal',bat:61,task:'Patrolling fire perimeter'},
+  {id:'FW-05',status:'flying',zone:'Monegros, Spain',cam:'RGB',bat:42,task:'Checking wind direction'},
+  {id:'FW-06',status:'flying',zone:'Gribskov, DK',cam:'Thermal',bat:55,task:'Regular forest patrol'},
+  {id:'FW-07',status:'watching',zone:'Athens, Greece',cam:'Thermal',bat:79,task:'Spotted new smoke'},
+  {id:'FW-08',status:'flying',zone:'Roskilde area, DK',cam:'RGB',bat:91,task:'Looking ahead of fire'},
+  {id:'FW-09',status:'flying',zone:'Thy Park, DK',cam:'Thermal',bat:66,task:'Regular patrol'},
+  {id:'FW-10',status:'ready',zone:'Base Camp 1, DK',cam:'Thermal',bat:100,task:'Fully charged, ready'},
+  {id:'FW-11',status:'flying',zone:'Roskilde area, DK',cam:'RGB',bat:83,task:'Checking citizen report'},
+  {id:'FW-12',status:'charging',zone:'Base Camp 2, DK',cam:'Thermal',bat:34,task:'Charging...'},
+];
+
+function buildDrones(){
+  const list=document.getElementById('droneList'); if(!list)return;
+  list.innerHTML=droneData.map(d=>{
+    const bc=d.bat>50?'var(--ok)':d.bat>25?'var(--warn)':'var(--danger)';
+    const stMap={watching:'watching',flying:'flying',returning:'returning',charging:'charging',ready:'ready'};
+    const stLabel={watching:'🔥 Watching fire',flying:'✈️ Flying patrol',returning:'↩ Returning',charging:'⚡ Charging',ready:'✓ Ready'};
+    return `<div class="drone-card" onclick="manageDrone('${d.id}','${d.task}')">
+      <div class="drone-head">
+        <span class="drone-id">${d.id}</span>
+        <span class="status-pill ${stMap[d.status]}">${stLabel[d.status]}</span>
+      </div>
+      <div class="drone-row"><span class="drone-key">Location</span><span class="drone-val">${d.zone}</span></div>
+      <div class="drone-row"><span class="drone-key">Camera</span><span class="drone-val">${d.cam}</span></div>
+      <div class="drone-row"><span class="drone-key">Doing now</span><span class="drone-val">${d.task}</span></div>
+      <div class="drone-row"><span class="drone-key">Battery</span><span class="drone-val" style="color:${bc}">${d.bat}%</span></div>
+      <div class="bat-bar"><div class="bat-fill" style="width:${d.bat}%;background:${bc};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function manageDrone(id,task){
+  const actions=['Send to Roskilde fire','Send to Spain fire','Return to base','View live video','Switch camera mode'];
+  const action=actions[Math.floor(Math.random()*actions.length)];
+  toast(`${id}: ${action}`,'fire');
+}
+
+function dispatchDrone(){
+  toast('FW-10 dispatched to Roskilde fire 🚁','fire');
+}
+
+// ============ ALERTS ============
+const allAlerts=[
+  {type:'danger',icon:'🔥',title:'Fire escalating — Roskilde Forest',desc:'The fire has grown 340 hectares in 2 hours. Wind shift is pushing it toward Lejre village.',time:'2 min ago',tag:'urgent',unread:true},
+  {type:'danger',icon:'💨',title:'Wind changed direction',desc:'Wind shifted from NE to NW at 42 km/h. The fire at Roskilde is now heading northwest.',time:'5 min ago',tag:'urgent',unread:true},
+  {type:'warn',icon:'👁️',title:'New smoke spotted — Athens, Greece',desc:'Drone FW-07 found smoke before any flames. Teams are on their way.',time:'14 min ago',tag:'urgent',unread:true},
+  {type:'warn',icon:'🔋',title:'Drone FW-03 battery very low',desc:'18% battery. Returning automatically. Another drone is taking over the area.',time:'22 min ago',tag:'info',unread:false},
+  {type:'info',icon:'✅',title:'Exit road confirmed open',desc:'Road 14 North from Lejre is clear. Good evacuation route confirmed.',time:'34 min ago',tag:'info',unread:false},
+  {type:'info',icon:'📱',title:'2,340 people alerted by SMS',desc:'Residents near Roskilde fire received emergency text message.',time:'45 min ago',tag:'info',unread:false},
+  {type:'ok',icon:'🟢',title:'Small fire at Cap de Creus stopped',desc:'Ground team Alpha-3 stopped a small fire in Greece. 12 hectares burned. Fire line holding.',time:'1h 12m ago',tag:'resolved',unread:false},
+];
+
+function buildAlerts(filter){
+  const list=document.getElementById('alertList'); if(!list)return;
+  const filtered=filter==='all'?allAlerts:allAlerts.filter(a=>a.tag===filter);
+  list.innerHTML=`<div class="card"><div class="card-body">
+    ${filtered.map(a=>`<div class="alert-item" onclick="handleAlert('${a.title}')">
+      <div class="alert-icon ${a.type}"><span>${a.icon}</span></div>
+      <div class="alert-body">
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-desc">${a.desc}</div>
+        <div class="alert-time">${a.time}</div>
+      </div>
+      ${a.unread?'<div class="unread-dot"></div>':''}
+    </div>`).join('')}
+  </div></div>`;
+}
+
+function filterAlerts(filter, btn){
+  document.querySelectorAll('#alertFilters .btn').forEach(b=>{b.className='btn';});
+  btn.classList.add('btn-danger');
+  buildAlerts(filter);
+}
+
+function handleAlert(title){
+  const responses=['Acknowledged — team notified','Sending backup drone','Alert sent to field teams','Checking with ground commander'];
+  toast(responses[Math.floor(Math.random()*responses.length)],'ok');
+}
+
+// ============ FORECAST ============
+function buildForecast(){
+  const strip=document.getElementById('forecastStrip'); if(!strip)return;
+  const hours=['15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','00:00','01:00','02:00'];
+  const temps=[33,34,33,31,28,25,23,21,20,19,18,18];
+  const winds=[42,45,52,58,55,47,38,32,28,24,21,18];
+  strip.innerHTML=hours.map((h,i)=>{
+    const rc=winds[i]>50?'var(--danger)':winds[i]>40?'var(--warn)':'var(--ok)';
+    return `<div class="fc-item">
+      <div class="fc-time">${h}</div>
+      <div class="fc-temp" style="color:${rc}">${temps[i]}°</div>
+      <div class="fc-detail">💨${winds[i]}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============ CITIZEN REPORT ============
+function submitReport(){
+  const val=document.getElementById('citizenReport').value;
+  if(!val.trim()){toast('Please describe what you see first','warn');return;}
+  toast('Report submitted — drone FW-11 checking now','ok');
+  document.getElementById('citizenReport').value='';
+}
+
+// ============ EVAC FROM DASHBOARD ============
+function openEvacPanel(){
+  openSubSection('evacuation');
+  document.getElementById('panel-sub-back').textContent='Back to Overview';
+  document.getElementById('panel-sub').classList.add('open');
+}
+
+// ============ REPORTS SHORTCUT ============
+function showReports(){ openSubSection('reports'); document.getElementById('panel-sub').classList.add('open'); }
+
+// ============ AI MAP ANIMATION ============
+function drawAIMap(){
+  const c=document.getElementById('aiMap'); if(!c)return;
+  const ctx=c.getContext('2d');
+  c.width=c.offsetWidth||400; c.height=200;
+  const w=c.width,h=c.height;
+  ctx.fillStyle='#0d1520'; ctx.fillRect(0,0,w,h);
+  // Land
+  ctx.fillStyle='#1a2a18'; ctx.beginPath();ctx.ellipse(w*.5,h*.5,w*.45,h*.45,0,0,Math.PI*2);ctx.fill();
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1;
+  for(let x=0;x<w;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  // Spread rings
+  const cx=w*.45,cy=h*.5;
+  [[30,'rgba(239,68,68,0.6)'],[60,'rgba(255,90,31,0.3)'],[95,'rgba(245,158,11,0.2)']].forEach(r=>{
+    ctx.strokeStyle=r[1]; ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(cx,cy,r[0],0,Math.PI*2);ctx.stroke();
+    const g=ctx.createRadialGradient(cx,cy,r[0]-15,cx,cy,r[0]+15);
+    g.addColorStop(0,'transparent'); g.addColorStop(.5,r[1].replace('0.','0.05')); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  });
+  // Fire center
+  ctx.fillStyle='rgba(239,68,68,.9)'; ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,220,0,.9)'; ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  // Wind arrow
+  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(w*.75,h*.25);ctx.lineTo(w*.75+20,h*.25-10);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(w*.75+20,h*.25-10);ctx.lineTo(w*.75+14,h*.25-4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(w*.75+20,h*.25-10);ctx.lineTo(w*.75+16,h*.25-15);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font='9px DM Mono,monospace';
+  ctx.fillText('NW wind',w*.68,h*.35);
+}
+
+// ============ INIT ============
+window.onload=function(){
+  drawEuroMap();
+  buildForecast();
+  buildAlerts('all');
+};
+window.onresize=drawEuroMap;
+
+// Observer for AI map
+const aiObs=new MutationObserver(()=>{
+  if(document.getElementById('aiMap')) drawAIMap();
+});
+aiObs.observe(document.body,{childList:true,subtree:true});
+</script>
+</body>
+</html>
