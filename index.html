@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FireWatch AI — Wildfire Prevention & Response Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #111418;
+    --bg3: #181c22;
+    --bg4: #1f242c;
+    --surface: #252b35;
+    --border: #2e3540;
+    --border2: #3a4250;
+    --text: #e8eaed;
+    --text2: #9aa3b0;
+    --text3: #5f6b7a;
+    --accent: #ff5a1f;
+    --accent2: #ff8c42;
+    --accent-dim: rgba(255,90,31,0.12);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.12);
+    --cyan: #06b6d4;
+    --cyan-dim: rgba(6,182,212,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo-icon svg { width: 18px; height: 18px; }
+  .logo-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .logo-sub {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+    padding-left: 42px;
+  }
+  .nav-section {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: var(--text3);
+    padding: 4px 20px 8px;
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text2);
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent2); border-left-color: var(--accent); font-weight: 500; }
+  .nav-item .nav-icon { width: 16px; height: 16px; opacity: 0.7; flex-shrink: 0; }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .nav-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    background: var(--red);
+    color: white;
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-weight: 700;
+  }
+  .nav-badge.green { background: var(--green); }
+  .nav-badge.amber { background: var(--amber); color: #0a0c0f; }
+  .sidebar-bottom {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .system-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* MAIN */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  .topbar {
+    height: 56px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    flex: 1;
+    color: var(--text);
+  }
+  .topbar-subtitle { font-size: 12px; color: var(--text3); font-weight: 400; margin-top: 1px; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    font-family: 'Barlow', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface); color: var(--text); border-color: var(--text3); }
+  .btn-accent {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-accent:hover { background: var(--accent2); border-color: var(--accent2); color: white; }
+  .btn-red { background: var(--red-dim); color: var(--red); border-color: rgba(239,68,68,0.3); }
+  .btn-red:hover { background: var(--red); color: white; }
+  .btn-green { background: var(--green-dim); color: var(--green); border-color: rgba(34,197,94,0.3); }
+  .btn-green:hover { background: var(--green); color: #0a0c0f; }
+
+  .content { padding: 24px; flex: 1; }
+
+  /* SECTION VISIBILITY */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* STAT CARDS */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.red::before { background: var(--red); }
+  .stat-card.amber::before { background: var(--amber); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.blue::before { background: var(--blue); }
+  .stat-label { font-size: 11px; color: var(--text3); font-family: 'Space Mono', monospace; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 1px; line-height: 1; }
+  .stat-value.red { color: var(--red); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.blue { color: var(--blue); }
+  .stat-meta { font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-65 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .grid-56 { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
+
+  /* PANEL */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.5px; color: var(--text); flex: 1; }
+  .panel-body { padding: 16px 18px; }
+  .panel-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .panel-dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .panel-dot.amber { background: var(--amber); }
+  .panel-dot.green { background: var(--green); }
+  .panel-dot.blue { background: var(--blue); }
+  .panel-dot.cyan { background: var(--cyan); }
+
+  /* MAP SIMULATION */
+  .map-container {
+    background: var(--bg3);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    height: 380px;
+  }
+  .map-canvas { width: 100%; height: 100%; }
+  .map-overlay {
+    position: absolute;
+    top: 12px; left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .map-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+  .map-badge.live { background: rgba(239,68,68,0.15); color: var(--red); border-color: rgba(239,68,68,0.4); }
+  .map-badge.sat { background: rgba(59,130,246,0.12); color: var(--blue); border-color: rgba(59,130,246,0.3); }
+  .map-controls {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .map-btn {
+    width: 30px; height: 30px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .map-btn:hover { background: var(--surface); color: var(--text); }
+  .map-legend {
+    position: absolute;
+    bottom: 12px; left: 12px;
+    background: rgba(10,12,15,0.85);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text2); margin-bottom: 4px; font-family: 'Space Mono', monospace; }
+  .legend-item:last-child { margin-bottom: 0; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* FIRE LIST */
+  .fire-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .fire-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .fire-severity {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .fire-severity.extreme { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .fire-severity.high { background: var(--accent-dim); color: var(--accent2); border: 1px solid rgba(255,90,31,0.3); }
+  .fire-severity.medium { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .fire-info { flex: 1; }
+  .fire-name { font-size: 13.5px; font-weight: 500; color: var(--text); }
+  .fire-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .fire-stats { text-align: right; }
+  .fire-ha { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent2); }
+  .fire-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+  /* DRONE CARDS */
+  .drone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .drone-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .drone-card:hover { border-color: var(--border2); background: var(--surface); }
+  .drone-card.selected { border-color: var(--accent); background: var(--accent-dim); }
+  .drone-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .drone-id { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; color: var(--text); flex: 1; }
+  .drone-status {
+    font-size: 9px;
+    font-family: 'Space Mono', monospace;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .drone-status.active { background: var(--green-dim); color: var(--green); }
+  .drone-status.idle { background: var(--bg4); color: var(--text3); }
+  .drone-status.returning { background: var(--amber-dim); color: var(--amber); }
+  .drone-status.charging { background: var(--blue-dim); color: var(--blue); }
+  .drone-metric { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .drone-metric-label { font-size: 11px; color: var(--text3); }
+  .drone-metric-val { font-size: 11px; font-family: 'Space Mono', monospace; color: var(--text2); }
+  .battery-bar { width: 100%; height: 4px; background: var(--bg4); border-radius: 2px; margin-top: 6px; }
+  .battery-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+
+  /* WEATHER GRID */
+  .weather-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .weather-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+  .weather-icon { font-size: 24px; margin-bottom: 6px; }
+  .weather-val { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+  .weather-unit { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ALERT ITEMS */
+  .alert-item {
+    display: flex;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .alert-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .alert-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .alert-icon.critical { background: var(--red-dim); }
+  .alert-icon.warning { background: var(--amber-dim); }
+  .alert-icon.info { background: var(--blue-dim); }
+  .alert-icon.success { background: var(--green-dim); }
+  .alert-content { flex: 1; }
+  .alert-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .alert-desc { font-size: 11px; color: var(--text3); margin-top: 2px; line-height: 1.4; }
+  .alert-time { font-size: 10px; font-family: 'Space Mono', monospace; color: var(--text3); margin-top: 3px; }
+  .alert-actions { display: flex; align-items: center; gap: 6px; }
+
+  /* RESOURCE TABLE */
+  .res-table { width: 100%; border-collapse: collapse; }
+  .res-table th {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text3);
+    letter-spacing: 0.5px;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .res-table td {
+    font-size: 13px;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .res-table tr:last-child td { border-bottom: none; }
+  .res-table tr:hover td { background: var(--bg3); }
+  .res-avail { font-size: 11px; font-family: 'Space Mono', monospace; }
+  .res-avail.ok { color: var(--green); }
+  .res-avail.low { color: var(--amber); }
+  .res-avail.critical { color: var(--red); }
+
+  /* TEAM ITEMS */
+  .team-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .team-item:last-child { border-bottom: none; }
+  .team-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .team-info { flex: 1; }
+  .team-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .team-loc { font-size: 11px; color: var(--text3); }
+  .team-badge {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar { width: 100%; height: 6px; background: var(--bg4); border-radius: 3px; margin-top: 4px; }
+  .progress-fill { height: 100%; border-radius: 3px; }
+
+  /* REPORT SECTION */
+  .report-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .report-row:last-child { border-bottom: none; }
+  .report-label { color: var(--text2); }
+  .report-val { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text); }
+
+  /* MINI SPARK */
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 30px; }
+  .spark-bar { width: 6px; border-radius: 1px; background: var(--accent); opacity: 0.6; transition: opacity 0.2s; }
+  .spark-bar:last-child { opacity: 1; }
+  .spark-bar.red { background: var(--red); }
+  .spark-bar.green { background: var(--green); }
+
+  /* PREDICTION ZONES */
+  .pred-zone {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--bg3);
+    border-radius: 8px;
+    border-left: 3px solid;
+    margin-bottom: 8px;
+  }
+  .pred-zone:last-child { margin-bottom: 0; }
+  .pred-zone.high-risk { border-color: var(--red); }
+  .pred-zone.medium-risk { border-color: var(--amber); }
+  .pred-zone.low-risk { border-color: var(--green); }
+  .pred-zone-info { flex: 1; }
+  .pred-zone-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .pred-zone-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .pred-prob { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+  .pred-prob.high { color: var(--red); }
+  .pred-prob.med { color: var(--amber); }
+  .pred-prob.low { color: var(--green); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* SECTION SPACING */
+  .mb16 { margin-bottom: 16px; }
+  .mb24 { margin-bottom: 24px; }
+  .mt16 { margin-top: 16px; }
+
+  /* SECTION HEADER */
+  .section-intro {
+    margin-bottom: 20px;
+  }
+  .section-intro h2 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .section-intro p {
+    font-size: 13px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  /* TICKER */
+  .ticker {
+    background: var(--red-dim);
+    border: 1px solid rgba(239,68,68,0.25);
+    border-radius: 6px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--red);
+    font-family: 'Space Mono', monospace;
+  }
+  .ticker-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; flex-shrink: 0; }
+
+  /* WIND COMPASS */
+  .compass-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+  }
+  .compass {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg3);
+  }
+  .compass-label {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+  .compass-label.n { top: 6px; left: 50%; transform: translateX(-50%); }
+  .compass-label.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .compass-label.e { right: 8px; top: 50%; transform: translateY(-50%); }
+  .compass-label.w { left: 8px; top: 50%; transform: translateY(-50%); }
+  .compass-arrow {
+    width: 3px;
+    height: 36px;
+    background: linear-gradient(to bottom, var(--red) 50%, var(--text3) 50%);
+    border-radius: 2px;
+    transform: rotate(45deg);
+    transform-origin: center;
+  }
+
+  /* THERMAL PREVIEW */
+  .thermal-preview {
+    width: 100%;
+    height: 180px;
+    border-radius: 8px;
+    background: var(--bg3);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .thermal-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .thermal-label {
+    position: absolute;
+    top: 8px; left: 8px;
+    font-size: 9px;
+    font-family: 'Space Mono', monospace;
+    color: rgba(255,255,255,0.7);
+    background: rgba(0,0,0,0.5);
+    padding: 3px 7px;
+    border-radius: 4px;
+  }
+
+  /* EVAC ITEM */
+  .evac-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg3);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .evac-item:last-child { margin-bottom: 0; }
+  .evac-num {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    flex-shrink: 0;
+  }
+  .evac-info { flex: 1; }
+  .evac-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .evac-detail { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  /* TRAINING */
+  .training-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .training-card:hover { border-color: var(--border2); }
+  .training-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+    font-size: 20px;
+  }
+  .training-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .training-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+  .training-meta { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .training-level { font-size: 10px; font-family: 'Space Mono', monospace; }
+
+  /* RESPONSIVE TWEAKS FOR SMALLER CONTAINERS */
+  @media (max-width: 1100px) {
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .drone-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-65, .grid-56 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+          <path d="M12 2C8.5 6 5 9 5 13a7 7 0 0014 0c0-4-3.5-7-7-11z"/>
+          <path d="M12 12c-1.5 2-1 4 0 5" stroke-width="2"/>
+        </svg>
+      </div>
+      <span class="logo-name">FireWatch</span>
+    </div>
+    <span class="logo-sub">AI v2.4.1 — OPERATIONAL</span>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Monitoring</div>
+    <div class="nav-item active" onclick="showSection('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg>
+      Dashboard
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="showSection('live-map')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 100 12A6 6 0 0010 2zm0 2a4 4 0 110 8 4 4 0 010-8z"/><path d="M10 8a2 2 0 100 4 2 2 0 000-4zm0 8l-3 4h6l-3-4z"/></svg>
+      Live Map
+    </div>
+    <div class="nav-item" onclick="showSection('drone-footage')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="3"/><circle cx="3" cy="3" r="2"/><circle cx="17" cy="3" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><line x1="5" y1="5" x2="8" y2="8" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="5" x2="12" y2="8" stroke="currentColor" stroke-width="1.5"/><line x1="5" y1="15" x2="8" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="15" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+      Drone Footage
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Operations</div>
+    <div class="nav-item" onclick="showSection('drone-mgmt')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z"/></svg>
+      Drone Fleet
+      <span class="nav-badge green">12</span>
+    </div>
+    <div class="nav-item" onclick="showSection('weather')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M5 10a5 5 0 019.9-1A3 3 0 1115 15H6a4 4 0 01-1-7.9z"/></svg>
+      Weather & Environment
+    </div>
+    <div class="nav-item" onclick="showSection('ai-prediction')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a8 8 0 100 16A8 8 0 0010 2zm0 2a6 6 0 110 12A6 6 0 0110 4zm-1 3v5l4 2-1 2-5-3V7h2z"/></svg>
+      AI Prediction
+      <span class="nav-badge">!</span>
+    </div>
+    <div class="nav-item" onclick="showSection('alerts')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v4l-2 2v1h16v-1l-2-2V8a6 6 0 00-6-6zm0 16a2 2 0 002-2H8a2 2 0 002 2z"/></svg>
+      Alerts
+      <span class="nav-badge">7</span>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Response</div>
+    <div class="nav-item" onclick="showSection('firefighters')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="6" r="3"/><path d="M4 18v-2a6 6 0 0112 0v2"/></svg>
+      Firefighters
+    </div>
+    <div class="nav-item" onclick="showSection('resources')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="8" width="16" height="10" rx="1"/><path d="M6 8V6a4 4 0 018 0v2"/></svg>
+      Resources
+    </div>
+    <div class="nav-item" onclick="showSection('evacuation')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l8 14H2L10 2z"/><path d="M10 8v4M10 14h.01" stroke="white" stroke-width="1.5" fill="none"/></svg>
+      Evacuation
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Intelligence</div>
+    <div class="nav-item" onclick="showSection('reports')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2h8l4 4v12H4V2zm8 0v4h4"/><line x1="7" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="7" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+      Data & Reports
+    </div>
+    <div class="nav-item" onclick="showSection('training')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/></svg>
+      Training Mode
+    </div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="system-status">
+      <div class="status-dot"></div>
+      <span>All systems operational</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="page-title">Dashboard — Overview</div>
+      <div class="topbar-subtitle" id="page-sub">Real-time wildfire monitoring and response coordination</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" onclick="alert('Time slider: drag to replay fire progression')">⏮ Replay</button>
+      <button class="btn">📡 Satellite View</button>
+      <button class="btn btn-red">🔴 Declare Emergency</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <section id="dashboard" class="section active">
+      <div class="ticker">
+        <div class="ticker-dot"></div>
+        ACTIVE INCIDENT: Sierra Norte fire has escalated to EXTREME — 847 ha — wind shift detected — ETA to Sector 4 road: 1h 42m
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card red">
+          <div class="stat-label">ACTIVE FIRES</div>
+          <div class="stat-value red">3</div>
+          <div class="stat-meta">↑ 1 new in last 6h</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">AREA BURNING (HA)</div>
+          <div class="stat-value amber">1,247</div>
+          <div class="stat-meta">↑ +312 ha since 08:00</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">DRONES ACTIVE</div>
+          <div class="stat-value green">9</div>
+          <div class="stat-meta">3 idle · 0 offline</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">TEAMS DEPLOYED</div>
+          <div class="stat-value blue">14</div>
+          <div class="stat-meta">142 personnel total</div>
+        </div>
+      </div>
+
+      <div class="grid-65 mb24">
+        <!-- MAP -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Live Incident Map — Southern Catalonia</span>
+            <button class="btn" style="font-size:11px;padding:4px 10px;" onclick="showSection('live-map')">Expand →</button>
+          </div>
+          <div class="panel-body">
+            <div class="map-container">
+              <canvas id="dashMap" class="map-canvas"></canvas>
+              <div class="map-overlay">
+                <div class="map-badge live">● LIVE</div>
+                <div class="map-badge sat">SAT SYNC</div>
+              </div>
+              <div class="map-controls">
+                <div class="map-btn" onclick="alert('Zoom in')">+</div>
+                <div class="map-btn" onclick="alert('Zoom out')">−</div>
+                <div class="map-btn" onclick="alert('Reset view')">⊕</div>
+              </div>
+              <div class="map-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Extreme</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>High</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Medium</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Drone</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIVE FIRES LIST -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Active Fires</span>
+          </div>
+          <div class="panel-body">
+            <div class="fire-item">
+              <div class="fire-severity extreme">EXTR</div>
+              <div class="fire-info">
+                <div class="fire-name">Sierra Norte</div>
+                <div class="fire-meta">Zone 7 · 3 drones · 6 teams</div>
+              </div>
+              <div class="fire-stats">
+                <div class="fire-ha">847 ha</div>
+                <div class="fire-time">+4h 23m</div>
+              </div>
+            </div>
+            <div class="fire-item">
+              <div class="fire-severity high">HIGH</div>
+              <div class="fire-info">
+                <div class="fire-name">Vall de Núria</div>
+                <div class="fire-meta">Zone 12 · 4 drones · 5 teams</div>
+              </div>
+              <div class="fire-stats">
+                <div class="fire-ha">312 ha</div>
+                <div class="fire-time">+1h 55m</div>
+              </div>
+            </div>
+            <div class="fire-item">
+              <div class="fire-severity medium">MED</div>
+              <div class="fire-info">
+                <div class="fire-name">Cap de Creus</div>
+                <div class="fire-meta">Zone 3 · 2 drones · 3 teams</div>
+              </div>
+              <div class="fire-stats">
+                <div class="fire-ha">88 ha</div>
+                <div class="fire-time">+0h 31m</div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;margin-bottom:10px;">RISK ZONES (NEXT 6H)</div>
+              <div class="pred-zone high-risk" style="margin-bottom:6px;">
+                <div class="pred-zone-info">
+                  <div class="pred-zone-name" style="font-size:12px;">Sector 4 Road Corridor</div>
+                  <div class="pred-zone-meta">ETA: 1h 42m at current spread</div>
+                </div>
+                <div class="pred-prob high" style="font-size:18px;">94%</div>
+              </div>
+              <div class="pred-zone medium-risk">
+                <div class="pred-zone-info">
+                  <div class="pred-zone-name" style="font-size:12px;">Village of Sant Quirze</div>
+                  <div class="pred-zone-meta">ETA: 4h 15m — evacuation advised</div>
+                </div>
+                <div class="pred-prob med" style="font-size:18px;">67%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW -->
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot cyan"></div>
+            <span class="panel-title">Recent Alerts</span>
+          </div>
+          <div class="panel-body">
+            <div class="alert-item">
+              <div class="alert-icon critical"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--red)"><path d="M10 2l8 14H2z"/><path d="M10 8v4M10 14h.01" stroke="white" stroke-width="2" fill="none"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">Wind shift detected</div>
+                <div class="alert-desc">Sierra Norte — NE to NW at 42 km/h</div>
+                <div class="alert-time">2 min ago</div>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon warning"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--amber)"><circle cx="10" cy="10" r="8"/><path d="M10 6v5M10 13h.01" stroke="white" stroke-width="2" fill="none"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">New ignition point</div>
+                <div class="alert-desc">Cap de Creus — Drone FW-07 detected</div>
+                <div class="alert-time">14 min ago</div>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon info"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--blue)"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 7h.01" stroke="white" stroke-width="2" fill="none"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">Drone FW-03 battery low</div>
+                <div class="alert-desc">18% — auto-returning to base</div>
+                <div class="alert-time">22 min ago</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot green"></div>
+            <span class="panel-title">Weather Now</span>
+          </div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Wind</div>
+                <div style="font-size:22px;font-weight:700;font-family:'Barlow Condensed',sans-serif;color:var(--amber);">42 km/h</div>
+                <div style="font-size:10px;color:var(--text3);">NW direction</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Temperature</div>
+                <div style="font-size:22px;font-weight:700;font-family:'Barlow Condensed',sans-serif;color:var(--red);">38°C</div>
+                <div style="font-size:10px;color:var(--text3);">Humidity: 12%</div>
+              </div>
+            </div>
+            <div style="background:var(--red-dim);border-radius:6px;padding:10px;border:1px solid rgba(239,68,68,0.2);">
+              <div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:3px;">EXTREME FIRE DANGER</div>
+              <div style="font-size:11px;color:var(--text3);">Drought Index: 92/100 · Vegetation moisture: 8%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot amber"></div>
+            <span class="panel-title">CO₂ & Impact</span>
+          </div>
+          <div class="panel-body">
+            <div class="report-row">
+              <span class="report-label">CO₂ emitted today</span>
+              <span class="report-val" style="color:var(--red);">2,847 t</span>
+            </div>
+            <div class="report-row">
+              <span class="report-label">Area burned (2024)</span>
+              <span class="report-val">12,340 ha</span>
+            </div>
+            <div class="report-row">
+              <span class="report-label">Suppression cost</span>
+              <span class="report-val">€4.2M</span>
+            </div>
+            <div class="report-row">
+              <span class="report-label">Detection speed</span>
+              <span class="report-val" style="color:var(--green);">↓ 73%</span>
+            </div>
+            <div style="margin-top:12px;">
+              <div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Fires detected this month</div>
+              <div class="spark">
+                <div class="spark-bar red" style="height:40%"></div>
+                <div class="spark-bar red" style="height:25%"></div>
+                <div class="spark-bar red" style="height:60%"></div>
+                <div class="spark-bar red" style="height:35%"></div>
+                <div class="spark-bar red" style="height:80%"></div>
+                <div class="spark-bar red" style="height:55%"></div>
+                <div class="spark-bar red" style="height:70%"></div>
+                <div class="spark-bar red" style="height:90%"></div>
+                <div class="spark-bar red" style="height:100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LIVE MAP ==================== -->
+    <section id="live-map" class="section">
+      <div class="section-intro">
+        <h2>Live Forest Map</h2>
+        <p>Dynamic multi-layer terrain and fire monitoring across all monitored zones</p>
+      </div>
+      <div class="grid-65">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Full Terrain View — Catalonia Region</span>
+            <div style="display:flex;gap:6px;margin-left:auto;">
+              <button class="btn" style="font-size:11px;padding:4px 10px;">Thermal</button>
+              <button class="btn btn-accent" style="font-size:11px;padding:4px 10px;">RGB</button>
+              <button class="btn" style="font-size:11px;padding:4px 10px;">Moisture</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="map-container" style="height:460px;">
+              <canvas id="bigMap" class="map-canvas"></canvas>
+              <div class="map-overlay">
+                <div class="map-badge live">● LIVE SAT SYNC</div>
+              </div>
+              <div class="map-controls">
+                <div class="map-btn">+</div>
+                <div class="map-btn">−</div>
+                <div class="map-btn">⊕</div>
+                <div class="map-btn">⟳</div>
+              </div>
+              <div class="map-legend">
+                <div style="font-size:9px;color:var(--text3);margin-bottom:5px;font-family:'Space Mono',monospace;">MAP LAYERS</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Extreme fire</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>High fire</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Risk zone</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Drone pos.</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Ground team</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Water source</div>
+              </div>
+            </div>
+            <div style="margin-top:12px;display:flex;align-items:center;gap:12px;">
+              <span style="font-size:11px;color:var(--text3);">Time slider:</span>
+              <input type="range" min="0" max="100" value="100" style="flex:1;" id="timeSlider">
+              <span style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text2);" id="timeLabel">NOW</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot blue"></div>
+              <span class="panel-title">Layer Controls</span>
+            </div>
+            <div class="panel-body">
+              <div id="layers">
+                <label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;">
+                  <input type="checkbox" checked> <span style="flex:1;">Forest density</span> <span style="font-size:10px;color:var(--text3);">ACTIVE</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;">
+                  <input type="checkbox" checked> <span style="flex:1;">Vegetation type</span> <span style="font-size:10px;color:var(--text3);">ACTIVE</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;">
+                  <input type="checkbox" checked> <span style="flex:1;">Moisture levels</span> <span style="font-size:10px;color:var(--amber);">CRITICAL</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;">
+                  <input type="checkbox"> <span style="flex:1;">Historical fire data</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;">
+                  <input type="checkbox" checked> <span style="flex:1;">Infrastructure</span> <span style="font-size:10px;color:var(--text3);">ACTIVE</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer;font-size:13px;">
+                  <input type="checkbox" checked> <span style="flex:1;">AI risk heatmap</span> <span style="font-size:10px;color:var(--accent2);">AI</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot amber"></div>
+              <span class="panel-title">Terrain Analysis</span>
+            </div>
+            <div class="panel-body">
+              <div class="report-row"><span class="report-label">Average elevation</span><span class="report-val">847 m</span></div>
+              <div class="report-row"><span class="report-label">Max slope (fire area)</span><span class="report-val" style="color:var(--red);">38°</span></div>
+              <div class="report-row"><span class="report-label">Vegetation density</span><span class="report-val" style="color:var(--amber);">HIGH</span></div>
+              <div class="report-row"><span class="report-label">Road access routes</span><span class="report-val">4 open · 2 blocked</span></div>
+              <div class="report-row"><span class="report-label">Water sources nearby</span><span class="report-val" style="color:var(--green);">7 reachable</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DRONE FOOTAGE ==================== -->
+    <section id="drone-footage" class="section">
+      <div class="section-intro">
+        <h2>Drone Footage & AI Vision</h2>
+        <p>Real-time thermal and RGB feeds with automatic fire edge detection</p>
+      </div>
+      <div class="grid-2 mb16">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">FW-01 — Sierra Norte (Active)</span>
+            <div style="margin-left:auto;display:flex;gap:6px;">
+              <button class="btn" style="font-size:11px;padding:3px 8px;">RGB</button>
+              <button class="btn btn-accent" style="font-size:11px;padding:3px 8px;">Thermal</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="thermal-preview">
+              <canvas id="thermal1" class="thermal-canvas"></canvas>
+              <div class="thermal-label">THERMAL · FW-01 · 847ha FIRE</div>
+              <div style="position:absolute;bottom:8px;right:8px;font-size:9px;font-family:'Space Mono',monospace;color:rgba(255,255,255,0.6);background:rgba(0,0,0,0.5);padding:3px 7px;border-radius:4px;">38.4°C MAX · 23:14:07</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;">
+              <div style="background:var(--bg3);border-radius:6px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:var(--text3);">Hotspots</div>
+                <div style="font-size:18px;font-weight:700;color:var(--red);">14</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:6px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:var(--text3);">Altitude</div>
+                <div style="font-size:18px;font-weight:700;color:var(--cyan);">320m</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:6px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:var(--text3);">Battery</div>
+                <div style="font-size:18px;font-weight:700;color:var(--green);">74%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot amber"></div>
+            <span class="panel-title">FW-05 — Vall de Núria (Active)</span>
+            <div style="margin-left:auto;display:flex;gap:6px;">
+              <button class="btn btn-accent" style="font-size:11px;padding:3px 8px;">RGB</button>
+              <button class="btn" style="font-size:11px;padding:3px 8px;">Thermal</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="thermal-preview">
+              <canvas id="thermal2" class="thermal-canvas"></canvas>
+              <div class="thermal-label">RGB · FW-05 · 312ha FIRE</div>
+              <div style="position:absolute;bottom:8px;right:8px;font-size:9px;font-family:'Space Mono',monospace;color:rgba(255,255,255,0.6);background:rgba(0,0,0,0.5);padding:3px 7px;border-radius:4px;">SMOKE DETECTED · 23:14:07</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;">
+              <div style="background:var(--bg3);border-radius:6px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:var(--text3);">Hotspots</div>
+                <div style="font-size:18px;font-weight:700;color:var(--amber);">6</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:6px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:var(--text3);">Altitude</div>
+                <div style="font-size:18px;font-weight:700;color:var(--cyan);">280m</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:6px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:var(--text3);">Battery</div>
+                <div style="font-size:18px;font-weight:700;color:var(--amber);">42%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-dot cyan"></div>
+          <span class="panel-title">AI Vision Detection Log</span>
+        </div>
+        <div class="panel-body">
+          <div class="alert-item">
+            <div class="alert-icon critical"><svg width="14" height="14" viewBox="0 0 20 20" fill="var(--red)"><circle cx="10" cy="10" r="9"/></svg></div>
+            <div class="alert-content">
+              <div class="alert-title">New ignition point — FW-01 · Frame 4,821</div>
+              <div class="alert-desc">Pre-flame smoke column detected. Confidence: 97%. Coordinates: 41.8831°N, 2.1234°E</div>
+              <div class="alert-time">2 min ago</div>
+            </div>
+            <div class="alert-actions"><button class="btn btn-accent" style="font-size:11px;">View Frame</button></div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-icon warning"><svg width="14" height="14" viewBox="0 0 20 20" fill="var(--amber)"><circle cx="10" cy="10" r="9"/></svg></div>
+            <div class="alert-content">
+              <div class="alert-title">Fire edge expansion — FW-01 · NE perimeter</div>
+              <div class="alert-desc">Perimeter grew 340m in 12 minutes. Estimated spread rate: 28m/min</div>
+              <div class="alert-time">7 min ago</div>
+            </div>
+            <div class="alert-actions"><button class="btn" style="font-size:11px;">Track</button></div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-icon info"><svg width="14" height="14" viewBox="0 0 20 20" fill="var(--blue)"><circle cx="10" cy="10" r="9"/></svg></div>
+            <div class="alert-content">
+              <div class="alert-title">Smoke detected before visible flames — FW-07</div>
+              <div class="alert-desc">Low-intensity smoke at Cap de Creus perimeter. Possible ember cast. Confidence: 84%</div>
+              <div class="alert-time">19 min ago</div>
+            </div>
+            <div class="alert-actions"><button class="btn" style="font-size:11px;">Dispatch drone</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DRONE MGMT ==================== -->
+    <section id="drone-mgmt" class="section">
+      <div class="section-intro">
+        <h2>Drone Fleet Management</h2>
+        <p>Full control of 12 drones — deployment, pathing, swarm coordination</p>
+      </div>
+      <div class="stat-row" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-card green"><div class="stat-label">ACTIVE</div><div class="stat-value green">9</div></div>
+        <div class="stat-card blue"><div class="stat-label">IDLE</div><div class="stat-value blue">1</div></div>
+        <div class="stat-card amber"><div class="stat-label">RETURNING</div><div class="stat-value amber">1</div></div>
+        <div class="stat-card blue"><div class="stat-label">CHARGING</div><div class="stat-value blue">1</div></div>
+      </div>
+
+      <div class="panel mb16">
+        <div class="panel-header">
+          <div class="panel-dot cyan"></div>
+          <span class="panel-title">Fleet Overview</span>
+          <div style="margin-left:auto;display:flex;gap:8px;">
+            <button class="btn">Auto-optimize deployment</button>
+            <button class="btn btn-accent">Swarm Sierra Norte</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="drone-grid" id="droneGrid"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot blue"></div>
+            <span class="panel-title">AI Deployment Suggestions</span>
+          </div>
+          <div class="panel-body">
+            <div class="pred-zone high-risk" style="margin-bottom:8px;">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name" style="font-size:12px;">Redeploy FW-10 to Sierra Norte NE</div>
+                <div class="pred-zone-meta">Wind shift creates blind spot — high priority</div>
+              </div>
+              <button class="btn btn-accent" style="font-size:11px;padding:4px 10px;">Deploy</button>
+            </div>
+            <div class="pred-zone medium-risk" style="margin-bottom:8px;">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name" style="font-size:12px;">Add patrol to Sector 4 corridor</div>
+                <div class="pred-zone-meta">Pre-ignition risk elevated — medium priority</div>
+              </div>
+              <button class="btn" style="font-size:11px;padding:4px 10px;">Assign</button>
+            </div>
+            <div class="pred-zone low-risk">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name" style="font-size:12px;">Reduce overlap in Zone 3</div>
+                <div class="pred-zone-meta">FW-06 and FW-09 covering same area</div>
+              </div>
+              <button class="btn" style="font-size:11px;padding:4px 10px;">Adjust</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot amber"></div>
+            <span class="panel-title">Auto-Response Systems</span>
+          </div>
+          <div class="panel-body">
+            <div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:13px;">Auto-dispatch on detection</span>
+                <div style="width:36px;height:20px;background:var(--green);border-radius:10px;position:relative;cursor:pointer;"><div style="width:16px;height:16px;background:white;border-radius:50%;position:absolute;top:2px;right:2px;"></div></div>
+              </div>
+              <div style="font-size:11px;color:var(--text3);">Drones auto-assign to new fire detections</div>
+            </div>
+            <div style="margin-bottom:14px;padding-top:14px;border-top:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:13px;">Retardant drop drones</span>
+                <div style="width:36px;height:20px;background:var(--green);border-radius:10px;position:relative;cursor:pointer;"><div style="width:16px;height:16px;background:white;border-radius:50%;position:absolute;top:2px;right:2px;"></div></div>
+              </div>
+              <div style="font-size:11px;color:var(--text3);">4 drones armed — awaiting command</div>
+            </div>
+            <div style="padding-top:14px;border-top:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:13px;">Fail-safe return</span>
+                <div style="width:36px;height:20px;background:var(--green);border-radius:10px;position:relative;cursor:pointer;"><div style="width:16px;height:16px;background:white;border-radius:50%;position:absolute;top:2px;right:2px;"></div></div>
+              </div>
+              <div style="font-size:11px;color:var(--text3);">Auto-return on signal loss or &lt;15% battery</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WEATHER ==================== -->
+    <section id="weather" class="section">
+      <div class="section-intro">
+        <h2>Weather & Environmental Data</h2>
+        <p>Real-time atmospheric conditions with fire behavior modeling</p>
+      </div>
+
+      <div class="ticker" style="background:var(--amber-dim);border-color:rgba(245,158,11,0.3);color:var(--amber);">
+        <div class="ticker-dot" style="background:var(--amber);box-shadow:none;"></div>
+        WEATHER ALERT: Extreme fire weather conditions — wind gusting to 58 km/h — humidity below 15% — Fosberg Fire Weather Index: 91
+      </div>
+
+      <div class="grid-2 mb16">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot amber"></div>
+            <span class="panel-title">Current Conditions</span>
+          </div>
+          <div class="panel-body">
+            <div class="weather-grid">
+              <div class="weather-card">
+                <div style="font-size:22px;margin-bottom:6px;">💨</div>
+                <div class="weather-val" style="color:var(--amber);">42</div>
+                <div class="weather-unit">Wind km/h NW</div>
+              </div>
+              <div class="weather-card">
+                <div style="font-size:22px;margin-bottom:6px;">🌡</div>
+                <div class="weather-val" style="color:var(--red);">38°C</div>
+                <div class="weather-unit">Temperature</div>
+              </div>
+              <div class="weather-card">
+                <div style="font-size:22px;margin-bottom:6px;">💧</div>
+                <div class="weather-val" style="color:var(--red);">12%</div>
+                <div class="weather-unit">Humidity</div>
+              </div>
+              <div class="weather-card">
+                <div style="font-size:22px;margin-bottom:6px;">📊</div>
+                <div class="weather-val" style="color:var(--text);">1,013</div>
+                <div class="weather-unit">Pressure hPa</div>
+              </div>
+              <div class="weather-card">
+                <div style="font-size:22px;margin-bottom:6px;">🏜</div>
+                <div class="weather-val" style="color:var(--red);">92</div>
+                <div class="weather-unit">Drought Index</div>
+              </div>
+              <div class="weather-card">
+                <div style="font-size:22px;margin-bottom:6px;">🌿</div>
+                <div class="weather-val" style="color:var(--red);">8%</div>
+                <div class="weather-unit">Veg. moisture</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot cyan"></div>
+            <span class="panel-title">Wind Direction & Fire Spread</span>
+          </div>
+          <div class="panel-body">
+            <div class="compass-wrap">
+              <div class="compass">
+                <span class="compass-label n">N</span>
+                <span class="compass-label s">S</span>
+                <span class="compass-label e">E</span>
+                <span class="compass-label w">W</span>
+                <div class="compass-arrow"></div>
+              </div>
+              <div style="margin-top:12px;text-align:center;">
+                <div style="font-size:13px;font-weight:600;color:var(--amber);">NW at 42 km/h</div>
+                <div style="font-size:11px;color:var(--text3);margin-top:2px;">Gusts up to 58 km/h</div>
+              </div>
+            </div>
+            <div style="background:var(--red-dim);border-radius:6px;padding:10px;border:1px solid rgba(239,68,68,0.2);margin-top:8px;">
+              <div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:3px;">Wind shift alert — 14:32</div>
+              <div style="font-size:11px;color:var(--text3);">Sierra Norte fire will shift NE. Road Sector 4 now in predicted fire path. ETA: 1h 42m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-dot blue"></div>
+          <span class="panel-title">Hour-by-Hour Forecast (next 12h)</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;">
+            <div id="forecast-hours"></div>
+          </div>
+          <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;" id="forecastRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AI PREDICTION ==================== -->
+    <section id="ai-prediction" class="section">
+      <div class="section-intro">
+        <h2>AI Fire Prediction Engine</h2>
+        <p>Machine learning models using terrain, weather, and historical data</p>
+      </div>
+
+      <div class="ticker">
+        <div class="ticker-dot"></div>
+        AI MODEL: Sierra Norte — projected to reach 1,200 ha within 3 hours at current spread rate — 2 settlements in predicted path
+      </div>
+
+      <div class="grid-3 mb16">
+        <div class="stat-card red"><div class="stat-label">IGNITION PROBABILITY (24H)</div><div class="stat-value red">87%</div><div class="stat-meta">Zone 7 — Sierra Norte</div></div>
+        <div class="stat-card amber"><div class="stat-label">PREDICTED AREA (3H)</div><div class="stat-value amber">1,200ha</div><div class="stat-meta">+353 ha from current</div></div>
+        <div class="stat-card blue"><div class="stat-label">MODEL ACCURACY</div><div class="stat-value blue">94%</div><div class="stat-meta">Based on last 180 days</div></div>
+      </div>
+
+      <div class="grid-2 mb16">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Fire Spread Prediction Map</span>
+          </div>
+          <div class="panel-body">
+            <div class="map-container" style="height:300px;">
+              <canvas id="predMap" class="map-canvas"></canvas>
+              <div class="map-overlay">
+                <div class="map-badge" style="background:rgba(59,130,246,0.15);color:var(--blue);border-color:rgba(59,130,246,0.3);">AI PROJECTION</div>
+              </div>
+              <div class="map-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Current fire</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(255,90,31,0.4)"></div>+1h spread</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(245,158,11,0.4)"></div>+3h spread</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(59,130,246,0.4)"></div>+6h spread</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot amber"></div>
+            <span class="panel-title">Risk Zone Assessment</span>
+          </div>
+          <div class="panel-body">
+            <div class="pred-zone high-risk" style="margin-bottom:8px;">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name">Sector 4 Road Corridor</div>
+                <div class="pred-zone-meta">Time to impact: 1h 42m · Population: 0</div>
+              </div>
+              <div class="pred-prob high">94%</div>
+            </div>
+            <div class="pred-zone high-risk" style="margin-bottom:8px;">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name">Sant Quirze village</div>
+                <div class="pred-zone-meta">Time to impact: 4h 15m · Population: 340</div>
+              </div>
+              <div class="pred-prob high">76%</div>
+            </div>
+            <div class="pred-zone medium-risk" style="margin-bottom:8px;">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name">Zone 9 Forest Reserve</div>
+                <div class="pred-zone-meta">Time to impact: 6h 50m · Biodiversity: HIGH</div>
+              </div>
+              <div class="pred-prob med">55%</div>
+            </div>
+            <div class="pred-zone low-risk">
+              <div class="pred-zone-info">
+                <div class="pred-zone-name">Viladrau township</div>
+                <div class="pred-zone-meta">Time to impact: 11h+ · Population: 1,200</div>
+              </div>
+              <div class="pred-prob low">21%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-dot blue"></div>
+          <span class="panel-title">Model Inputs & Weighting</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+            <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Historical fire data</div><div class="progress-bar"><div class="progress-fill" style="width:85%;background:var(--blue)"></div></div><div style="font-size:11px;color:var(--text2);margin-top:4px;">Weight: 85%</div></div>
+            <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Weather forecast</div><div class="progress-bar"><div class="progress-fill" style="width:92%;background:var(--amber)"></div></div><div style="font-size:11px;color:var(--text2);margin-top:4px;">Weight: 92%</div></div>
+            <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Vegetation dryness</div><div class="progress-bar"><div class="progress-fill" style="width:78%;background:var(--red)"></div></div><div style="font-size:11px;color:var(--text2);margin-top:4px;">Weight: 78%</div></div>
+            <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Terrain analysis</div><div class="progress-bar"><div class="progress-fill" style="width:70%;background:var(--green)"></div></div><div style="font-size:11px;color:var(--text2);margin-top:4px;">Weight: 70%</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ALERTS ==================== -->
+    <section id="alerts" class="section">
+      <div class="section-intro">
+        <h2>Alerts & Notifications</h2>
+        <p>Real-time incident alerts with custom thresholds and region filters</p>
+      </div>
+      <div class="grid-65">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Active Alerts</span>
+            <div style="margin-left:auto;display:flex;gap:6px;">
+              <button class="btn" style="font-size:11px;padding:4px 10px;">All</button>
+              <button class="btn btn-accent" style="font-size:11px;padding:4px 10px;">Critical</button>
+              <button class="btn" style="font-size:11px;padding:4px 10px;">Warning</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="alert-item">
+              <div class="alert-icon critical"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--red)"><path d="M10 2l8 14H2z"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">CRITICAL — Fire escalation: Sierra Norte</div>
+                <div class="alert-desc">Fire has expanded 340 ha in 2 hours. Extreme behavior due to wind shift. Immediate resources required.</div>
+                <div class="alert-time">2 min ago · Zone 7</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn btn-red" style="font-size:11px;padding:5px 10px;">Escalate</button>
+                <button class="btn" style="font-size:11px;padding:5px 10px;">Ack</button>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon critical"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--red)"><path d="M10 2l8 14H2z"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">CRITICAL — Wind shift detected</div>
+                <div class="alert-desc">NE to NW wind shift at 42 km/h. Sierra Norte fire now threatens Sector 4 road. ETA 1h 42m.</div>
+                <div class="alert-time">5 min ago · Meteorology</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn btn-red" style="font-size:11px;padding:5px 10px;">Act now</button>
+                <button class="btn" style="font-size:11px;padding:5px 10px;">Ack</button>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon warning"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--amber)"><circle cx="10" cy="10" r="8"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">WARNING — New ignition point detected</div>
+                <div class="alert-desc">FW-07 detected smoke column at Cap de Creus perimeter. AI confidence: 84%. Drone dispatched.</div>
+                <div class="alert-time">14 min ago · Zone 3</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn" style="font-size:11px;padding:5px 10px;">View</button>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon warning"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--amber)"><circle cx="10" cy="10" r="8"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">WARNING — Drone FW-03 battery critical</div>
+                <div class="alert-desc">18% battery — auto-return initiated. Zone 12 monitoring reduced. Replacement dispatched.</div>
+                <div class="alert-time">22 min ago · Fleet</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn" style="font-size:11px;padding:5px 10px;">Ack</button>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon info"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--blue)"><circle cx="10" cy="10" r="8"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">INFO — Evacuation route B4 confirmed open</div>
+                <div class="alert-desc">Sant Quirze village evacuation corridor confirmed passable. Pre-positioned teams notified.</div>
+                <div class="alert-time">34 min ago · Evacuation</div>
+              </div>
+            </div>
+            <div class="alert-item">
+              <div class="alert-icon success"><svg width="16" height="16" viewBox="0 0 20 20" fill="var(--green)"><circle cx="10" cy="10" r="8"/></svg></div>
+              <div class="alert-content">
+                <div class="alert-title">RESOLVED — Cap de Creus secondary ignition contained</div>
+                <div class="alert-desc">Ground team Alpha-3 confirmed containment. 12 ha burned. Fire line holding.</div>
+                <div class="alert-time">1h 12min ago · Zone 3</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot blue"></div>
+              <span class="panel-title">Alert Thresholds</span>
+            </div>
+            <div class="panel-body">
+              <div style="margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;">
+                  <span>Wind speed alert</span><span style="font-family:'Space Mono',monospace;font-size:11px;" id="windVal">35 km/h</span>
+                </div>
+                <input type="range" min="10" max="80" value="35" oninput="document.getElementById('windVal').textContent=this.value+' km/h'">
+              </div>
+              <div style="margin-bottom:14px;padding-top:14px;border-top:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;">
+                  <span>Humidity alert</span><span style="font-family:'Space Mono',monospace;font-size:11px;" id="humidVal">20%</span>
+                </div>
+                <input type="range" min="5" max="50" value="20" oninput="document.getElementById('humidVal').textContent=this.value+'%'">
+              </div>
+              <div style="padding-top:14px;border-top:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;">
+                  <span>Temperature alert</span><span style="font-family:'Space Mono',monospace;font-size:11px;" id="tempVal">35°C</span>
+                </div>
+                <input type="range" min="20" max="50" value="35" oninput="document.getElementById('tempVal').textContent=this.value+'°C'">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot green"></div>
+              <span class="panel-title">Citizen Reports</span>
+            </div>
+            <div class="panel-body">
+              <div class="alert-item" style="padding:8px 0;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;margin-top:2px;"></div>
+                <div class="alert-content">
+                  <div class="alert-title" style="font-size:12px;">Smoke sighting — Verified by FW-09</div>
+                  <div class="alert-desc">Coordinates: 41.91°N 2.14°E — matched existing fire perimeter</div>
+                  <div class="alert-time">8 min ago</div>
+                </div>
+              </div>
+              <div class="alert-item" style="padding:8px 0;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:2px;"></div>
+                <div class="alert-content">
+                  <div class="alert-title" style="font-size:12px;">Unverified report — Being checked</div>
+                  <div class="alert-desc">Zone 11 smoke report — dispatching FW-11</div>
+                  <div class="alert-time">31 min ago</div>
+                </div>
+              </div>
+              <button class="btn" style="width:100%;justify-content:center;margin-top:10px;">Public reporting portal →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FIREFIGHTERS ==================== -->
+    <section id="firefighters" class="section">
+      <div class="section-intro">
+        <h2>Firefighter Coordination</h2>
+        <p>Live team tracking, task assignment, safe routing, and communication</p>
+      </div>
+      <div class="grid-56">
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot green"></div>
+              <span class="panel-title">Ground Teams — 14 Active</span>
+            </div>
+            <div class="panel-body" id="teamList"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot red"></div>
+              <span class="panel-title">Safety Alerts</span>
+            </div>
+            <div class="panel-body">
+              <div style="background:var(--red-dim);border-radius:8px;padding:12px;border:1px solid rgba(239,68,68,0.25);margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:var(--red);margin-bottom:4px;">DANGER ZONE — Wind shift</div>
+                <div style="font-size:11px;color:var(--text2);">Teams Bravo-1 and Bravo-2 are within projected fire path. Immediate reroute required.</div>
+                <button class="btn btn-red" style="margin-top:8px;font-size:11px;">Reroute now</button>
+              </div>
+              <div class="evac-item">
+                <div class="evac-num" style="background:var(--blue-dim);color:var(--blue);">1</div>
+                <div class="evac-info">
+                  <div class="evac-name">Retreat Route Alpha</div>
+                  <div class="evac-detail">Sierra Norte → Base Camp 2 · 3.4 km · 18 min</div>
+                </div>
+                <button class="btn btn-green" style="font-size:11px;padding:4px 10px;">Send</button>
+              </div>
+              <div class="evac-item">
+                <div class="evac-num" style="background:var(--amber-dim);color:var(--amber);">2</div>
+                <div class="evac-info">
+                  <div class="evac-name">Retreat Route Bravo</div>
+                  <div class="evac-detail">Zone 12 → Staging Area 1 · 5.1 km · 26 min</div>
+                </div>
+                <button class="btn" style="font-size:11px;padding:4px 10px;">Send</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-dot cyan"></div>
+              <span class="panel-title">Communications</span>
+            </div>
+            <div class="panel-body">
+              <div style="background:var(--bg3);border-radius:8px;padding:10px;margin-bottom:8px;font-size:12px;">
+                <span style="color:var(--accent2);font-weight:600;">Command:</span>
+                <span style="color:var(--text2);margin-left:6px;">All units — wind shift to NW. Reposition north immediately.</span>
+                <div style="font-size:10px;color:var(--text3);margin-top:3px;">14:32 · Broadcast</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:10px;margin-bottom:8px;font-size:12px;">
+                <span style="color:var(--green);font-weight:600;">Alpha-3:</span>
+                <span style="color:var(--text2);margin-left:6px;">Cap de Creus line holding. Requesting 2 more tankers.</span>
+                <div style="font-size:10px;color:var(--text3);margin-top:3px;">14:28 · Alpha-3</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:10px;font-size:12px;">
+                <span style="color:var(--blue);font-weight:600;">Bravo-1:</span>
+                <span style="color:var(--text2);margin-left:6px;">Received wind warning. Moving to safe zone. ETA 12 min.</span>
+                <div style="font-size:10px;color:var(--text3);margin-top:3px;">14:35 · Bravo-1</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <input type="text" placeholder="Broadcast message to all teams..." style="flex:1;font-size:12px;">
+                <button class="btn btn-accent" style="font-size:12px;">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RESOURCES ==================== -->
+    <section id="resources" class="section">
+      <div class="section-intro">
+        <h2>Resource Management</h2>
+        <p>Full inventory of fire suppression assets, vehicles, and water sources</p>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card green"><div class="stat-label">FIRE TRUCKS</div><div class="stat-value green">18/24</div><div class="stat-meta">6 deployed · 2 reserve</div></div>
+        <div class="stat-card blue"><div class="stat-label">HELICOPTERS</div><div class="stat-value blue">5/8</div><div class="stat-meta">3 airborne · 5 grounded</div></div>
+        <div class="stat-card amber"><div class="stat-label">WATER (m³)</div><div class="stat-value amber">4,200</div><div class="stat-meta">↓ 38% since 08:00</div></div>
+        <div class="stat-card red"><div class="stat-label">RETARDANT (L)</div><div class="stat-value red">18,400</div><div class="stat-meta">CRITICAL — reorder now</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot amber"></div>
+            <span class="panel-title">Resource Allocation</span>
+          </div>
+          <div class="panel-body">
+            <table class="res-table">
+              <thead>
+                <tr><th>Resource</th><th>Total</th><th>Sierra Norte</th><th>Vall de Núria</th><th>Cap de Creus</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Fire trucks</td><td>24</td><td>8</td><td>6</td><td>4</td><td><span class="res-avail ok">OK</span></td></tr>
+                <tr><td>Helicopters</td><td>8</td><td>3</td><td>1</td><td>1</td><td><span class="res-avail low">LOW</span></td></tr>
+                <tr><td>Water tankers</td><td>12</td><td>4</td><td>3</td><td>2</td><td><span class="res-avail ok">OK</span></td></tr>
+                <tr><td>Retardant drones</td><td>4</td><td>2</td><td>1</td><td>1</td><td><span class="res-avail ok">OK</span></td></tr>
+                <tr><td>Foam units</td><td>6</td><td>2</td><td>2</td><td>1</td><td><span class="res-avail ok">OK</span></td></tr>
+                <tr><td>Medical teams</td><td>4</td><td>2</td><td>1</td><td>1</td><td><span class="res-avail critical">CRITICAL</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot blue"></div>
+            <span class="panel-title">Water Sources</span>
+          </div>
+          <div class="panel-body">
+            <div class="report-row"><span class="report-label">Reservoir R-7 (primary)</span><span class="report-val" style="color:var(--green);">1,800 m³ · 2.1 km</span></div>
+            <div class="report-row"><span class="report-label">Reservoir R-12</span><span class="report-val" style="color:var(--green);">1,200 m³ · 4.7 km</span></div>
+            <div class="report-row"><span class="report-label">River Ter — pumping</span><span class="report-val" style="color:var(--green);">∞ · 6.2 km</span></div>
+            <div class="report-row"><span class="report-label">Tank T-04</span><span class="report-val" style="color:var(--amber);">600 m³ · 1.4 km · LOW</span></div>
+            <div class="report-row"><span class="report-label">Tank T-09</span><span class="report-val" style="color:var(--red);">80 m³ · 0.8 km · CRITICAL</span></div>
+            <div class="report-row"><span class="report-label">Helicopter drop zone</span><span class="report-val" style="color:var(--cyan);">Lake Banyoles · 12 km</span></div>
+            <div style="margin-top:12px;">
+              <div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Water consumption rate</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:62%;background:var(--amber)"></div></div>
+              <div style="font-size:11px;color:var(--text3);margin-top:4px;">4,200 m³ remaining · Est. 6h 20m supply</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EVACUATION ==================== -->
+    <section id="evacuation" class="section">
+      <div class="section-intro">
+        <h2>Evacuation Planning</h2>
+        <p>AI-predicted evacuation zones, route planning, and population alerts</p>
+      </div>
+
+      <div class="ticker">
+        <div class="ticker-dot"></div>
+        EVACUATION ADVISORY: Sant Quirze village (340 residents) — AI predicts fire impact in 4h 15m — pre-evacuation recommended
+      </div>
+
+      <div class="grid-2 mb16">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Evacuation Zones</span>
+          </div>
+          <div class="panel-body">
+            <div class="evac-item" style="border-left:3px solid var(--red);padding-left:10px;margin-bottom:8px;">
+              <div class="evac-num" style="background:var(--red-dim);color:var(--red);">!</div>
+              <div class="evac-info">
+                <div class="evac-name">Zone A — Immediate evacuation</div>
+                <div class="evac-detail">3 km from fire line · 0 residents · Road closed</div>
+              </div>
+              <span style="font-size:10px;font-family:'Space Mono',monospace;color:var(--red);">ACTIVE</span>
+            </div>
+            <div class="evac-item" style="border-left:3px solid var(--amber);padding-left:10px;margin-bottom:8px;">
+              <div class="evac-num" style="background:var(--amber-dim);color:var(--amber);">2</div>
+              <div class="evac-info">
+                <div class="evac-name">Zone B — Pre-evacuation advisory</div>
+                <div class="evac-detail">Sant Quirze · 340 residents · 4h 15m ETA</div>
+              </div>
+              <button class="btn btn-red" style="font-size:11px;padding:4px 10px;">Alert now</button>
+            </div>
+            <div class="evac-item" style="border-left:3px solid var(--blue);padding-left:10px;margin-bottom:8px;">
+              <div class="evac-num" style="background:var(--blue-dim);color:var(--blue);">3</div>
+              <div class="evac-info">
+                <div class="evac-name">Zone C — Prepare to evacuate</div>
+                <div class="evac-detail">Viladrau · 1,200 residents · 11h+ ETA</div>
+              </div>
+              <button class="btn" style="font-size:11px;padding:4px 10px;">Notify</button>
+            </div>
+            <div class="evac-item" style="border-left:3px solid var(--green);padding-left:10px;">
+              <div class="evac-num" style="background:var(--green-dim);color:var(--green);">4</div>
+              <div class="evac-info">
+                <div class="evac-name">Zone D — Monitor only</div>
+                <div class="evac-detail">Outer settlements · Low risk currently</div>
+              </div>
+              <span style="font-size:10px;font-family:'Space Mono',monospace;color:var(--green);">SAFE</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot blue"></div>
+            <span class="panel-title">Evacuation Routes</span>
+          </div>
+          <div class="panel-body">
+            <div class="evac-item">
+              <div class="evac-num" style="background:var(--green-dim);color:var(--green);">1</div>
+              <div class="evac-info">
+                <div class="evac-name">Route Alpha — N-141 North</div>
+                <div class="evac-detail">Status: CLEAR · Capacity: 800 vehicles/h · Primary</div>
+              </div>
+            </div>
+            <div class="evac-item">
+              <div class="evac-num" style="background:var(--green-dim);color:var(--green);">2</div>
+              <div class="evac-info">
+                <div class="evac-name">Route Bravo — GI-543 West</div>
+                <div class="evac-detail">Status: CLEAR · Capacity: 400 vehicles/h · Secondary</div>
+              </div>
+            </div>
+            <div class="evac-item">
+              <div class="evac-num" style="background:var(--red-dim);color:var(--red);">3</div>
+              <div class="evac-info">
+                <div class="evac-name">Route Charlie — Sector 4</div>
+                <div class="evac-detail">Status: BLOCKED — fire in path · DO NOT USE</div>
+              </div>
+            </div>
+            <div class="evac-item">
+              <div class="evac-num" style="background:var(--amber-dim);color:var(--amber);">4</div>
+              <div class="evac-info">
+                <div class="evac-name">Route Delta — Mountain pass</div>
+                <div class="evac-detail">Status: MONITORING · Slow route · 45 min</div>
+              </div>
+            </div>
+            <button class="btn btn-accent" style="width:100%;justify-content:center;margin-top:12px;">Send mass population alert →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== REPORTS ==================== -->
+    <section id="reports" class="section">
+      <div class="section-intro">
+        <h2>Data & Reports</h2>
+        <p>Historical analysis, damage assessment, and operational effectiveness metrics</p>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card red"><div class="stat-label">TOTAL AREA BURNED (YTD)</div><div class="stat-value red">12,340ha</div><div class="stat-meta">↓ 31% vs 2023</div></div>
+        <div class="stat-card amber"><div class="stat-label">TOTAL COST (YTD)</div><div class="stat-value amber">€4.2M</div><div class="stat-meta">↓ 28% vs 2023</div></div>
+        <div class="stat-card green"><div class="stat-label">AVG DETECTION TIME</div><div class="stat-value green">4.2min</div><div class="stat-meta">↓ 73% vs manual</div></div>
+        <div class="stat-card blue"><div class="stat-label">FIRES CONTAINED</div><div class="stat-value blue">94%</div><div class="stat-meta">88/94 this season</div></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot red"></div>
+            <span class="panel-title">Current Incident — Sierra Norte</span>
+          </div>
+          <div class="panel-body">
+            <div class="report-row"><span class="report-label">Start time</span><span class="report-val">10:11 · Today</span></div>
+            <div class="report-row"><span class="report-label">Duration</span><span class="report-val">4h 23m</span></div>
+            <div class="report-row"><span class="report-label">Area burned</span><span class="report-val" style="color:var(--red);">847 ha</span></div>
+            <div class="report-row"><span class="report-label">Spread rate</span><span class="report-val" style="color:var(--amber);">28 m/min</span></div>
+            <div class="report-row"><span class="report-label">CO₂ emitted</span><span class="report-val">2,847 t</span></div>
+            <div class="report-row"><span class="report-label">Resources cost</span><span class="report-val">€312,000</span></div>
+            <div class="report-row"><span class="report-label">Biodiversity loss</span><span class="report-val" style="color:var(--red);">HIGH</span></div>
+            <button class="btn" style="width:100%;justify-content:center;margin-top:10px;">Download PDF report</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot green"></div>
+            <span class="panel-title">Response Effectiveness</span>
+          </div>
+          <div class="panel-body">
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span style="color:var(--text3);">Detection speed</span><span style="color:var(--green);">94%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:94%;background:var(--green)"></div></div>
+            </div>
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span style="color:var(--text3);">Containment rate</span><span style="color:var(--green);">88%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:88%;background:var(--green)"></div></div>
+            </div>
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span style="color:var(--text3);">Resource efficiency</span><span style="color:var(--amber);">72%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:72%;background:var(--amber)"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span style="color:var(--text3);">AI prediction accuracy</span><span style="color:var(--blue);">94%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:94%;background:var(--blue)"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-dot blue"></div>
+            <span class="panel-title">Carbon Impact</span>
+          </div>
+          <div class="panel-body">
+            <div class="report-row"><span class="report-label">CO₂ today</span><span class="report-val" style="color:var(--red);">2,847 t</span></div>
+            <div class="report-row"><span class="report-label">CO₂ this month</span><span class="report-val">12,400 t</span></div>
+            <div class="report-row"><span class="report-label">CO₂ YTD</span><span class="report-val">48,200 t</span></div>
+            <div class="report-row"><span class="report-label">CO₂ prevented (AI)</span><span class="report-val" style="color:var(--green);">−24,100 t</span></div>
+            <div style="margin-top:12px;background:var(--green-dim);border-radius:6px;padding:10px;border:1px solid rgba(34,197,94,0.2);">
+              <div style="font-size:11px;color:var(--green);font-weight:600;margin-bottom:3px;">Biodiversity zones protected</div>
+              <div style="font-size:11px;color:var(--text3);">3 critical habitat areas preserved this season due to early AI detection</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRAINING ==================== -->
+    <section id="training" class="section">
+      <div class="section-intro">
+        <h2>Training Mode</h2>
+        <p>Simulated fire scenarios for team training and system testing</p>
+      </div>
+      <div class="panel mb24" style="background:var(--amber-dim);border-color:rgba(245,158,11,0.3);">
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="font-size:28px;">⚠</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--amber);">Training Mode — Simulated Data Only</div>
+              <div style="font-size:12px;color:var(--text2);margin-top:2px;">All fires, drones, and teams in this mode are simulated. No real incidents are affected.</div>
+            </div>
+            <button class="btn btn-accent" style="margin-left:auto;">Start simulation</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drone-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+        <div class="training-card">
+          <div class="training-icon" style="background:var(--red-dim);">🔥</div>
+          <div class="training-title">Mass wildfire event</div>
+          <div class="training-desc">Multi-front fire scenario with wind shifts, resource shortages, and evacuation triggers.</div>
+          <div class="training-meta">
+            <span class="training-level" style="color:var(--red);">EXTREME</span>
+            <button class="btn btn-red" style="font-size:11px;padding:4px 10px;">Launch</button>
+          </div>
+        </div>
+        <div class="training-card">
+          <div class="training-icon" style="background:var(--amber-dim);">🌪</div>
+          <div class="training-title">Wind shift rapid response</div>
+          <div class="training-desc">Sudden wind direction change threatens ground teams. Test decision-making under time pressure.</div>
+          <div class="training-meta">
+            <span class="training-level" style="color:var(--amber);">HARD</span>
+            <button class="btn" style="font-size:11px;padding:4px 10px;">Launch</button>
+          </div>
+        </div>
+        <div class="training-card">
+          <div class="training-icon" style="background:var(--blue-dim);">🚁</div>
+          <div class="training-title">Drone fleet failure</div>
+          <div class="training-desc">Multiple drone malfunctions during active fire. Coordinate manual observation and partial automation.</div>
+          <div class="training-meta">
+            <span class="training-level" style="color:var(--blue);">MEDIUM</span>
+            <button class="btn" style="font-size:11px;padding:4px 10px;">Launch</button>
+          </div>
+        </div>
+        <div class="training-card">
+          <div class="training-icon" style="background:var(--green-dim);">🏘</div>
+          <div class="training-title">Urban interface fire</div>
+          <div class="training-desc">Fire threatens populated area. Balance suppression with evacuation coordination.</div>
+          <div class="training-meta">
+            <span class="training-level" style="color:var(--green);">MEDIUM</span>
+            <button class="btn" style="font-size:11px;padding:4px 10px;">Launch</button>
+          </div>
+        </div>
+        <div class="training-card">
+          <div class="training-icon" style="background:var(--cyan-dim);">🌿</div>
+          <div class="training-title">Early detection drill</div>
+          <div class="training-desc">Identify smoke and pre-ignition signals from drone feeds. Test AI detection thresholds.</div>
+          <div class="training-meta">
+            <span class="training-level" style="color:var(--cyan);">EASY</span>
+            <button class="btn" style="font-size:11px;padding:4px 10px;">Launch</button>
+          </div>
+        </div>
+        <div class="training-card">
+          <div class="training-icon" style="background:var(--bg3);">📊</div>
+          <div class="training-title">After-action review</div>
+          <div class="training-desc">Review last simulation with performance metrics, decision timeline, and improvement areas.</div>
+          <div class="training-meta">
+            <span class="training-level" style="color:var(--text3);">DEBRIEF</span>
+            <button class="btn" style="font-size:11px;padding:4px 10px;">Open</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  const titles = {
+    'dashboard': ['Dashboard — Overview','Real-time wildfire monitoring and response coordination'],
+    'live-map': ['Live Map — Southern Catalonia','Multi-layer forest terrain and fire monitoring'],
+    'drone-footage': ['Drone Footage & AI Vision','Thermal and RGB feeds with automatic detection'],
+    'drone-mgmt': ['Drone Fleet Management','Full fleet control and AI deployment optimization'],
+    'weather': ['Weather & Environment','Real-time atmospheric and terrain conditions'],
+    'ai-prediction': ['AI Fire Prediction Engine','Machine learning fire spread modeling'],
+    'alerts': ['Alerts & Notifications','Active incidents, thresholds, and citizen reports'],
+    'firefighters': ['Firefighter Coordination','Live teams, routing, and communications'],
+    'resources': ['Resource Management','Vehicles, water, and equipment tracking'],
+    'evacuation': ['Evacuation Planning','AI-predicted zones, routes, and population alerts'],
+    'reports': ['Data & Reports','Historical analysis and effectiveness metrics'],
+    'training': ['Training Mode','Simulated scenarios for team preparation'],
+  };
+  if(titles[id]) {
+    document.getElementById('page-title').textContent = titles[id][0];
+    document.getElementById('page-sub').textContent = titles[id][1];
+  }
+}
+
+// Time slider
+document.getElementById('timeSlider').oninput = function() {
+  const v = parseInt(this.value);
+  if(v === 100) document.getElementById('timeLabel').textContent = 'NOW';
+  else {
+    const mins = Math.round((100-v)*4);
+    document.getElementById('timeLabel').textContent = '-'+mins+'min';
+  }
+};
+
+// Draw dashboard map
+function drawMap(canvasId, large) {
+  const c = document.getElementById(canvasId);
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.offsetWidth || 600;
+  c.height = c.offsetHeight || (large ? 460 : 380);
+  const w = c.width, h = c.height;
+
+  // Background - dark terrain
+  ctx.fillStyle = '#1a2a1a';
+  ctx.fillRect(0,0,w,h);
+
+  // Terrain patches
+  const patches = [
+    {x:0.1,y:0.1,r:0.15,'c':'#1d3a1d'},{x:0.4,y:0.05,r:0.2,'c':'#1e3d1e'},
+    {x:0.7,y:0.15,r:0.18,'c':'#1f3f1f'},{x:0.85,y:0.5,r:0.14,'c':'#1d3a1d'},
+    {x:0.2,y:0.7,r:0.2,'c':'#223f22'},{x:0.6,y:0.65,r:0.25,'c':'#1e3b1e'},
+    {x:0.9,y:0.8,r:0.15,'c':'#1d3a1d'},{x:0.05,y:0.45,r:0.18,'c':'#203e20'}
+  ];
+  patches.forEach(p => {
+    const g = ctx.createRadialGradient(p.x*w,p.y*h,0,p.x*w,p.y*h,p.r*w);
+    g.addColorStop(0,p.c); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  });
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+
+  // Roads
+  ctx.strokeStyle = 'rgba(200,180,100,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([8,4]);
+  ctx.beginPath(); ctx.moveTo(0,h*0.6); ctx.lineTo(w,h*0.55); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w*0.4,0); ctx.lineTo(w*0.35,h); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Risk halos (AI prediction zones)
+  [[w*0.35,h*0.35,80,'rgba(239,68,68,0.12)'],[w*0.65,h*0.55,60,'rgba(255,90,31,0.1)']].forEach(z => {
+    const g = ctx.createRadialGradient(z[0],z[1],0,z[0],z[1],z[2]);
+    g.addColorStop(0,z[3]); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  });
+
+  // Fire blobs
+  function drawFire(x,y,size,color,glow) {
+    const g = ctx.createRadialGradient(x,y,0,x,y,size);
+    g.addColorStop(0,glow); g.addColorStop(0.5,color); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+    // Perimeter
+    ctx.beginPath();
+    for(let a=0;a<Math.PI*2;a+=0.3){
+      const r=size*(0.6+Math.random()*0.4);
+      const px=x+Math.cos(a)*r, py=y+Math.sin(a)*r;
+      a===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = color.replace('0.','0.8');
+    ctx.lineWidth=1.5; ctx.stroke();
+  }
+  drawFire(w*0.35,h*0.35,65,'rgba(239,68,68,0.45)','rgba(255,200,0,0.6)');
+  drawFire(w*0.65,h*0.55,40,'rgba(255,90,31,0.35)','rgba(255,160,0,0.5)');
+  drawFire(w*0.2,h*0.7,20,'rgba(245,158,11,0.3)','rgba(255,200,50,0.4)');
+
+  // Drones
+  const drones = [[w*0.3,h*0.28],[w*0.42,h*0.3],[w*0.38,h*0.42],[w*0.6,h*0.48],[w*0.7,h*0.6],[w*0.18,h*0.65]];
+  drones.forEach(d => {
+    ctx.fillStyle = 'rgba(6,182,212,0.9)';
+    ctx.beginPath(); ctx.arc(d[0],d[1],4,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(6,182,212,0.4)';
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(d[0],d[1],9,0,Math.PI*2); ctx.stroke();
+  });
+
+  // Water sources
+  [[w*0.55,h*0.2],[w*0.8,h*0.35],[w*0.15,h*0.45]].forEach(ws => {
+    ctx.fillStyle='rgba(59,130,246,0.8)';
+    ctx.beginPath();
+    ctx.moveTo(ws[0],ws[1]-6);
+    ctx.bezierCurveTo(ws[0]+6,ws[1]-6,ws[0]+6,ws[1]+3,ws[0],ws[1]+6);
+    ctx.bezierCurveTo(ws[0]-6,ws[1]+3,ws[0]-6,ws[1]-6,ws[0],ws[1]-6);
+    ctx.fill();
+  });
+
+  // Teams
+  [[w*0.28,h*0.45],[w*0.55,h*0.62],[w*0.17,h*0.72]].forEach(t => {
+    ctx.fillStyle='rgba(34,197,94,0.9)';
+    ctx.beginPath();ctx.arc(t[0],t[1],4,0,Math.PI*2);ctx.fill();
+  });
+}
+
+// Thermal camera simulation
+function drawThermal(canvasId, intensity) {
+  const c = document.getElementById(canvasId);
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.offsetWidth || 400;
+  c.height = c.offsetHeight || 180;
+  const w=c.width,h=c.height;
+
+  // Dark background (thermal = cool areas)
+  ctx.fillStyle = '#050a14';
+  ctx.fillRect(0,0,w,h);
+
+  // Cool areas - bluish
+  for(let i=0;i<8;i++) {
+    const x=Math.random()*w, y=Math.random()*h, r=20+Math.random()*40;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba(30,60,120,0.4)'); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  }
+
+  // Hot zones
+  const hotspots = intensity > 1 ?
+    [[w*0.3,h*0.4,50],[w*0.6,h*0.3,35],[w*0.5,h*0.6,25]] :
+    [[w*0.5,h*0.5,40],[w*0.3,h*0.4,20]];
+
+  hotspots.forEach(hs => {
+    const g=ctx.createRadialGradient(hs[0],hs[1],0,hs[0],hs[1],hs[2]);
+    g.addColorStop(0,'rgba(255,255,200,0.95)');
+    g.addColorStop(0.2,'rgba(255,150,0,0.8)');
+    g.addColorStop(0.5,'rgba(200,50,0,0.6)');
+    g.addColorStop(0.8,'rgba(100,20,0,0.3)');
+    g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  });
+
+  // Smoke haze
+  if(intensity > 0) {
+    const sg=ctx.createLinearGradient(0,0,0,h*0.4);
+    sg.addColorStop(0,'rgba(80,80,80,0.3)'); sg.addColorStop(1,'transparent');
+    ctx.fillStyle=sg; ctx.fillRect(0,0,w,h*0.4);
+  }
+
+  // Scan lines
+  ctx.fillStyle='rgba(0,0,0,0.12)';
+  for(let y=0;y<h;y+=3){ctx.fillRect(0,y,w,1);}
+
+  // Crosshair on hotspot
+  ctx.strokeStyle='rgba(255,255,255,0.5)';
+  ctx.lineWidth=1;
+  ctx.setLineDash([4,4]);
+  const hx=hotspots[0][0],hy=hotspots[0][1];
+  ctx.beginPath();ctx.moveTo(hx-15,hy);ctx.lineTo(hx+15,hy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx,hy-15);ctx.lineTo(hx,hy+15);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(hx,hy,12,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,255,0,0.6)';ctx.stroke();
+}
+
+// Drone cards
+function buildDrones() {
+  const drones = [
+    {id:'FW-01',status:'active',zone:'Sierra Norte',cam:'Thermal',bat:74,path:'Auto-patrol'},
+    {id:'FW-02',status:'active',zone:'Sierra Norte',cam:'Thermal',bat:88,path:'Fire edge'},
+    {id:'FW-03',status:'returning',zone:'Zone 12',cam:'RGB',bat:18,path:'Returning'},
+    {id:'FW-04',status:'active',zone:'Vall de Núria',cam:'Thermal',bat:61,path:'Auto-patrol'},
+    {id:'FW-05',status:'active',zone:'Vall de Núria',cam:'RGB',bat:42,path:'Sector scan'},
+    {id:'FW-06',status:'active',zone:'Zone 3',cam:'Thermal',bat:55,path:'Perimeter'},
+    {id:'FW-07',status:'active',zone:'Cap de Creus',cam:'Thermal',bat:79,path:'New ignition'},
+    {id:'FW-08',status:'active',zone:'Zone 7',cam:'RGB',bat:91,path:'Recon'},
+    {id:'FW-09',status:'active',zone:'Zone 11',cam:'Thermal',bat:66,path:'Patrol'},
+    {id:'FW-10',status:'idle',zone:'Base Camp 1',cam:'Thermal',bat:100,path:'Standby'},
+    {id:'FW-11',status:'active',zone:'Zone 11',cam:'RGB',bat:83,path:'Citizen report'},
+    {id:'FW-12',status:'charging',zone:'Base Camp 2',cam:'Thermal',bat:34,path:'Charging'},
+  ];
+  const grid = document.getElementById('droneGrid');
+  if(!grid) return;
+  grid.innerHTML = drones.map(d => {
+    const batColor = d.bat > 50 ? '#22c55e' : d.bat > 25 ? '#f59e0b' : '#ef4444';
+    return `<div class="drone-card" onclick="this.classList.toggle('selected')">
+      <div class="drone-header">
+        <span class="drone-id">${d.id}</span>
+        <span class="drone-status ${d.status}">${d.status.toUpperCase()}</span>
+      </div>
+      <div class="drone-metric"><span class="drone-metric-label">Zone</span><span class="drone-metric-val">${d.zone}</span></div>
+      <div class="drone-metric"><span class="drone-metric-label">Camera</span><span class="drone-metric-val">${d.cam}</span></div>
+      <div class="drone-metric"><span class="drone-metric-label">Path</span><span class="drone-metric-val">${d.path}</span></div>
+      <div class="drone-metric"><span class="drone-metric-label">Battery</span><span class="drone-metric-val" style="color:${batColor}">${d.bat}%</span></div>
+      <div class="battery-bar"><div class="battery-fill" style="width:${d.bat}%;background:${batColor}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// Team list
+function buildTeams() {
+  const teams = [
+    {id:'Alpha-1',role:'Attack',loc:'Sierra Norte NW',status:'active',members:12,color:'var(--red)'},
+    {id:'Alpha-2',role:'Attack',loc:'Sierra Norte SE',status:'active',members:10,color:'var(--red)'},
+    {id:'Alpha-3',role:'Containment',loc:'Cap de Creus',status:'active',members:8,color:'var(--green)'},
+    {id:'Bravo-1',role:'Attack',loc:'Zone 12 East',status:'warning',members:11,color:'var(--amber)'},
+    {id:'Bravo-2',role:'Evacuation',loc:'Sant Quirze',status:'warning',members:9,color:'var(--amber)'},
+    {id:'Charlie-1',role:'Logistics',loc:'Base Camp 1',status:'standby',members:6,color:'var(--blue)'},
+    {id:'Delta-1',role:'Medical',loc:'Staging Area 2',status:'standby',members:4,color:'var(--cyan)'},
+  ];
+  const list = document.getElementById('teamList');
+  if(!list) return;
+  list.innerHTML = teams.map(t => {
+    const stBg = t.status==='active'?'var(--green-dim)':t.status==='warning'?'var(--red-dim)':'var(--bg4)';
+    const stColor = t.status==='active'?'var(--green)':t.status==='warning'?'var(--red)':'var(--text3)';
+    const initials = t.id.replace('-','').substring(0,2).toUpperCase();
+    return `<div class="team-item">
+      <div class="team-avatar" style="background:${stBg};color:${stColor}">${initials}</div>
+      <div class="team-info">
+        <div class="team-name">${t.id} — ${t.role}</div>
+        <div class="team-loc">${t.loc} · ${t.members} personnel</div>
+      </div>
+      <div class="team-badge" style="background:${stBg};color:${stColor}">${t.status.toUpperCase()}</div>
+    </div>`;
+  }).join('');
+}
+
+// Forecast row
+function buildForecast() {
+  const row = document.getElementById('forecastRow');
+  if(!row) return;
+  const hours = ['15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','00:00','01:00','02:00'];
+  const winds = [42,45,52,58,55,47,38,32,28,24,21,18];
+  const temps = [38,39,38,36,34,31,27,24,22,21,20,19];
+  const humids = [12,11,11,13,15,18,22,26,28,30,31,32];
+  row.innerHTML = hours.map((h,i) => {
+    const risk = winds[i]>50?'var(--red)':winds[i]>40?'var(--amber)':'var(--green)';
+    return `<div style="min-width:90px;background:var(--bg3);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border);">
+      <div style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace;">${h}</div>
+      <div style="font-size:16px;font-weight:700;color:${risk};font-family:'Barlow Condensed',sans-serif;margin:4px 0;">${temps[i]}°</div>
+      <div style="font-size:10px;color:var(--text3);">💨 ${winds[i]}</div>
+      <div style="font-size:10px;color:var(--text3);">💧 ${humids[i]}%</div>
+    </div>`;
+  }).join('');
+}
+
+// Init
+window.onload = function() {
+  drawMap('dashMap', false);
+  drawMap('bigMap', true);
+  drawMap('predMap', false);
+  drawThermal('thermal1', 2);
+  drawThermal('thermal2', 1);
+  buildDrones();
+  buildTeams();
+  buildForecast();
+};
+
+window.onresize = function() {
+  drawMap('dashMap', false);
+  drawMap('bigMap', true);
+  drawMap('predMap', false);
+  drawThermal('thermal1', 2);
+  drawThermal('thermal2', 1);
+};
+</script>
+</body>
+</html>
